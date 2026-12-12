@@ -207,8 +207,11 @@ def score_cases(
     sums: dict[str, float] = {m.name: 0.0 for m in metrics}
     counts: dict[str, int] = {m.name: 0 for m in metrics}
     failures: list[str] = []
+    from netracare.evals.throttle import total_waited_s
+
     for case in cases:
         started = time.perf_counter()
+        waited_before = total_waited_s()
         with (
             trace(case.id) if trace is not None else _no_probe() as tinfo,
             probe.measure() if probe is not None else _no_probe() as perf,
@@ -220,8 +223,12 @@ def score_cases(
                 output, error = {}, f"{type(exc).__name__}: {exc}"
         if tinfo.get("trace_id"):
             output = {**output, "trace_id": tinfo["trace_id"]}
+        # the eval's own judge calls and free-tier pacing are not the conversation's latency
+        throttled_ms = (total_waited_s() - waited_before) * 1000
         wall_ms = (time.perf_counter() - started) * 1000 - float(output.get("judge_ms") or 0)
-        perf = {"latency_ms": round(max(wall_ms, 0.0), 1), **perf}
+        perf = {"latency_ms": round(max(wall_ms - throttled_ms, 0.0), 1), **perf}
+        if "llm_latency_ms" in perf:  # the client times the call including the throttle's wait
+            perf["llm_latency_ms"] = round(max(perf["llm_latency_ms"] - throttled_ms, 0.0), 1)
         scores: dict[str, float] = {}
         for m in metrics:
             if not applies(m, case):

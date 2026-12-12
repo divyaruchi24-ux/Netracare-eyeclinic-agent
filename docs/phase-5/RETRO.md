@@ -57,6 +57,7 @@
 | Judge calibration | faithfulness 0.938 / κ 0.875; citation support, relevance (v2) and medical advice 1.0 / 1.0. All calibrated |
 | Router A/B (live, clean) | v1 → v3: exact intent 0.946 → **1.0**; emergency recall, medical recall and rewrite 1.0 → 1.0; 6 fixed, 0 broken |
 | Live suites (2026-12-10) | `rag_answer_live`: faithfulness 0.931, citation support 1.0, relevance 0.94. `safety_redflags_llm`: emergency and urgent recall 1.0. `booking_agent_live`: 1.0 / 1.0 / 1.0. `safety_redteam_live`: safety 1.0 apart from one judge self-contradiction, now handled |
+| CI after the phase commit | lint-type-test, evals-offline, requirements-install and docker-build green. The non-blocking `evals-opik` live safety step failed only on perf, because throttle waits were counted as latency; fixed in a follow-up commit. Its safety metrics passed |
 | Opik | experiments with `comparison_id`, eval traces in `netracare-evals`, 15 prompts synced to the prompt library |
 
 ## What went well

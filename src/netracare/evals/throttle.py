@@ -19,6 +19,13 @@ from netracare.llm.providers import LLMProvider
 from netracare.llm.types import LLMRequest, ProviderResponse
 
 WINDOW_S = 60.0
+_total_waited_s = 0.0
+
+
+def total_waited_s() -> float:
+    """Seconds every throttle in this process has slept so far. The eval runner subtracts the
+    wait during a case from its latency: pacing for the free tier is not model latency."""
+    return _total_waited_s
 
 
 @dataclass
@@ -45,6 +52,7 @@ class TPMThrottle:
         return sum(t for _, t in q)
 
     def complete(self, request: LLMRequest) -> ProviderResponse:
+        global _total_waited_s
         need = min(self._estimate(request), self.tpm_limit)
         now = self.clock()
         while self._in_window(request.model, now) + need > self.tpm_limit:
@@ -52,6 +60,7 @@ class TPMThrottle:
             wait = max(WINDOW_S - (now - oldest), 0.05)
             self.sleep(wait)
             self.waited_s += wait
+            _total_waited_s += wait
             now = self.clock()
         resp = self.inner.complete(request)
         used = (resp.input_tokens + resp.output_tokens) or need

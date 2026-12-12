@@ -101,6 +101,27 @@ def test_judge_rows_and_time_excluded(tmp_path: Path) -> None:
     assert r.perf["latency_ms"] == 0.0
 
 
+def test_throttle_wait_is_not_latency(monkeypatch: pytest.MonkeyPatch) -> None:
+    from netracare.evals import throttle
+
+    def task(inp: dict[str, Any]) -> dict[str, Any]:
+        monkeypatch.setattr(throttle, "_total_waited_s", throttle.total_waited_s() + 30.0)
+        return {}
+
+    class FakeProbe:
+        from contextlib import contextmanager
+
+        @contextmanager
+        def measure(self) -> Any:
+            out: dict[str, float] = {}
+            yield out
+            out["llm_latency_ms"] = 30_500.0  # the client timed the call including the wait
+
+    (r,), _, _ = score_cases((EvalCase(id="a", input={}, expected={}),), task, [], FakeProbe())
+    assert r.perf["latency_ms"] < 1000  # 30 s of pacing removed
+    assert r.perf["llm_latency_ms"] == pytest.approx(500.0)
+
+
 def test_failed_llm_calls_make_a_live_run_invalid(tmp_path: Path) -> None:
     from netracare.evals.runner import invalid_live_run
 
