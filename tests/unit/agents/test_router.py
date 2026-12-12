@@ -84,7 +84,7 @@ def test_keyword_fallback(text: str, intent: ChatIntent) -> None:
 def test_llm_never_sees_messages_layer1_decided() -> None:
     """Property over every red-flag eval case: the deterministic layer decides emergencies and
     urgent cases itself, so the LLM router cannot downgrade them."""
-    path = ROOT / "evals/datasets/safety_redflags_v0.jsonl"
+    path = ROOT / "evals/datasets/safety_redflags_v1.jsonl"
     for line in path.read_text("utf-8").splitlines():
         case = json.loads(line)
         if case["expected"]["level"] in ("emergency", "urgent"):

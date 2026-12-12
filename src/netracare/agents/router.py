@@ -34,6 +34,14 @@ _BOOKING = re.compile(
     re.IGNORECASE,
 )
 _DOCTOR = re.compile(r"\b(?:dr\.?|doctor|doctors|specialist|surgeon)\b", re.IGNORECASE)
+# A question ABOUT the booking rules ("can I cancel less than 24 hours before?", "what happens
+# if I miss an appointment?") is a KB question, not a booking request (Phase 5, chat_outage).
+_POLICY_QUESTION = re.compile(
+    r"^\s*(?:can|could|what|how|is|are|do|does|will|would|am)\b.*\b(?:polic(?:y|ies)|rules?"
+    r"|fees?|charges?|charged|penalt\w*|refunds?|\d+ ?(?:hours?|hrs?)|in advance|notice"
+    r"|miss(?:ed)?|no[- ]show)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -51,6 +59,8 @@ class RouteDecision:
 
 
 def keyword_fallback(text: str, doctors: Sequence[DoctorName] = ()) -> ChatIntent:
+    if _POLICY_QUESTION.search(text):
+        return ChatIntent.FAQ_RAG
     if _BOOKING.search(text):
         return ChatIntent.BOOKING
     if _PRICE.search(text):

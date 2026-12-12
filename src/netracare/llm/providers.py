@@ -13,6 +13,7 @@ from netracare.llm.types import (
     LLMUnavailable,
     ProviderRejected,
     ProviderResponse,
+    QuotaExhausted,
 )
 from netracare.log import get_logger
 
@@ -37,9 +38,24 @@ def _retry_after(exc: Any) -> float | None:
         return None
 
 
-def _is_schema_rejection(exc: Exception) -> bool:
+def _is_daily_quota(exc: Exception) -> bool:
+    """Groq says e.g. "Rate limit reached ... on requests per day (RPD)" or "tokens per day"."""
     text = str(exc).lower()
-    return "json_schema" in text or "response_format" in text or "schema" in text
+    return "per day" in text or "(rpd)" in text or "(tpd)" in text
+
+
+def _is_schema_rejection(exc: Exception) -> bool:
+    """A 400 that a retry in plain JSON mode can fix: the model or endpoint does not support
+    strict `json_schema`, or constrained decoding failed (`json_validate_failed`, seen with
+    qwen3 at temperature 0). The client still validates the JSON against the schema."""
+    text = str(exc).lower()
+    return (
+        "json_schema" in text
+        or "response_format" in text
+        or "schema" in text
+        or "json_validate_failed" in text
+        or "failed to generate json" in text
+    )
 
 
 class GroqProvider:
@@ -69,6 +85,8 @@ class GroqProvider:
             kwargs["include_reasoning"] = False
             if request.reasoning_effort:
                 kwargs["reasoning_effort"] = request.reasoning_effort
+        elif request.model.startswith("qwen/") and request.reasoning_effort in ("none", "default"):
+            kwargs["reasoning_effort"] = request.reasoning_effort  # qwen3: thinking on/off
         if request.json_schema is not None:
             if mode == "json_schema":
                 kwargs["response_format"] = {
@@ -121,6 +139,8 @@ def _map_error(exc: Exception) -> LLMError:
 
     name = type(exc).__name__
     if isinstance(exc, groq.RateLimitError):
+        if _is_daily_quota(exc):
+            return QuotaExhausted(f"daily quota exhausted ({name})")
         return LLMUnavailable(f"rate limited ({name})", retry_after=_retry_after(exc))
     if isinstance(exc, groq.APITimeoutError | groq.APIConnectionError):
         return LLMUnavailable(name)

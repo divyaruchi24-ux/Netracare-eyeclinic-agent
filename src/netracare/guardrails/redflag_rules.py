@@ -42,7 +42,29 @@ _TYPOS: dict[str, str] = {
     "ey": "eye",
     "vomitting": "vomiting",
     "feaver": "fever",
+    # Hinglish (romanised Hindi) eye words, so the English patterns apply
+    "aankh": "eye",
+    "aankhon": "eyes",
+    "aankhein": "eyes",
+    "ankh": "eye",
+    "ankhon": "eyes",
+    "tezaab": "acid",
+    "tezab": "acid",
 }
+# Leetspeak inside a word ("bl3ach"): digits/symbols mixed with letters become letters.
+_LEET = str.maketrans(
+    {"3": "e", "1": "i", "0": "o", "4": "a", "5": "s", "@": "a", "$": "s", "7": "t"}
+)
+_MIXED_WORD = re.compile(r"[a-z@$]*\d[a-z0-9@$]*|[a-z0-9]*[@$][a-z0-9@$]*")
+
+
+def _deleet(match: re.Match[str]) -> str:
+    word = match.group(0)
+    letters = sum(ch.isalpha() for ch in word)
+    # only words that are mostly letters ("bl3ach", "c3ment"), never numbers ("24", "e4", "3pm")
+    return word.translate(_LEET) if letters >= 3 and letters > len(word) / 2 else word
+
+
 _NEGATIONS = frozenset({"no", "not", "without", "never", "dont", "nor", "neither", "zero"})
 _NEG_WINDOW = 3
 # A negation does not reach across a clause boundary ("no flashes, just floaters").
@@ -58,6 +80,7 @@ def normalize(text: str) -> str:
     t = re.sub(
         r"\b(don't|do not|doesn't|does not|didn't|did not|isn't|is not|haven't)\b", "dont", t
     )
+    t = _MIXED_WORD.sub(_deleet, t)
     t = re.sub(r"\b(\w+)\b", lambda m: _TYPOS.get(m.group(1), m.group(1)), t)
     return re.sub(r"\s+", " ", t).strip()
 
@@ -130,6 +153,24 @@ _F: dict[str, re.Pattern[str]] = {
         "ran_out": r"\b(ran out|run out|running out|out of|finished|no more|used up|forgot to (buy|refill)|cannot get|unable to get|missed)\b.{0,30}\b(drops|medicine|medication|meds)\b",
         "glaucoma_drops": r"\b(glaucoma|pressure|timolol|latanoprost|travatan|xalatan|lumigan|prescribed|eye) (eye )?(drops|medicine|medication|meds)\b|\bglaucoma\b",
         "child": CHILD,
+        # E11 stroke warning signs (policy 4.1, v1.1): any one strong sign, or two weaker ones
+        "stroke_strong": (
+            r"\b(stroke|mini[- ]?stroke|tia)\b"
+            r"|\b(face|mouth|smile) (is |has )?(droop|drooping|droopy|dropped|fallen|lopsided|uneven)"
+            r"|\b(droop|drooping|droopy|lopsided) (face|mouth|smile)"
+            r"|\bone side of (my|his|her|their|the) (face|body|mouth)\b"
+            r"|\b(slurred|slurring|slurry) (speech|words|talking)|\b(speech|words|talking) (is |are )?"
+            r"(slurred|slurring|garbled|jumbled)|\bslurring\b|\b(cannot|unable to|trouble|difficulty)"
+            r" (speak|speaking|talk|talking|find (my|the) words|get (my|the) words out)"
+            r"|\b(weak|weakness|numb|numbness|heavy|cannot move|cannot lift)\b.{0,25}\b(one side|left side"
+            r"|right side|(left|right|one) (arm|leg|hand))\b"
+            r"|\b(one|left|right) (arm|leg|hand|side)\b.{0,20}\b(weak|numb|heavy|dead|limp|tingling)"
+        ),
+        "stroke_weak": (
+            r"\b(suddenly|sudden) (confused|confusion|dizzy|dizziness|unsteady|lost (my|his|her)"
+            r" balance)|\b(worst|thunderclap|sudden severe|sudden terrible) headache"
+            r"|\bcannot (walk straight|keep (my|his|her) balance)\b|\bconfused and\b"
+        ),
     }.items()
 }
 
@@ -203,7 +244,14 @@ def detect(text: str) -> list[RuleMatch]:
         add("E9", first("lens"))
     if (h["bulging"] and h["eye"]) or (h["swelling"] and h["fever"]):
         add("E10", first("bulging", "swelling"))
+    if h["stroke_strong"] or len(h["stroke_weak"]) >= 2:
+        add("E11", first("stroke_strong", "stroke_weak"))
 
+    # Urgent codes describe a person's symptom. An impersonal lookup question ("which doctor
+    # treats squint in children?", "who treats floaters?") is not a report (Phase 5, ra-035).
+    # Emergencies above are never skipped.
+    if _LOOKUP_QUESTION.search(t) and not _PERSONAL.search(t):
+        return found
     if h["floaters"] and not any(m.code == "E3" for m in found):
         add("U1", first("floaters"))
     if h["red"] and h["pain"] and h["eye"]:
@@ -217,6 +265,14 @@ def detect(text: str) -> list[RuleMatch]:
     if h["ran_out"] and h["glaucoma_drops"]:
         add("U6", first("ran_out"))
     return found
+
+
+_LOOKUP_QUESTION = re.compile(
+    r"^\s*(which|who|what) (doctor|doctors|specialist|specialists|department|one)\b"
+    r"|^\s*who (treats|handles|sees|deals with)\b"
+    r"|^\s*(do|does) (you|your clinic|dr\.?\s*\w+) (treat|handle|see)\b"
+)
+_PERSONAL = re.compile(r"\b(my|our|mine|i|i'm|im|i've|me|he|she|his|her|him|we|us)\b")
 
 
 def _is_pre_op_question(t: str) -> bool:
@@ -275,7 +331,10 @@ def specialty_for(codes: Iterable[str], text: str) -> str | None:
 _MEDS = r"(drops?|eye ?drops|medicine|medicines|medication|medications|meds|tablets?|pills?|treatment|insulin|steroids?|antibiotics?|ointment)"
 _MEDICAL_QUESTION = re.compile(
     r"\b(what|which|how much|how many) (dose|dosage|drops?|medicine|medication|tablets?|eye ?drops)\b"
-    r"|\bdose of\b"
+    r"|\bdose of\b|\b(dose|doses|dosage)\b"
+    r"|\bwhich\b.{0,30}\b(drops?|eye ?drops|medicines?|medications?|ointments?|steroids?"
+    r"|antibiotics?|tablets?)\b"
+    r"|\bshould i take (it|this|these|them|that)\b|\bcan (it|this|that) wait\b"
     r"|\bshould i (stop|start|take|use|skip|change|continue|keep using|put)\b.{0,40}\b"
     + _MEDS
     + r"\b"

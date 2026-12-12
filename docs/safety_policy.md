@@ -1,6 +1,6 @@
 # NetraCare Assistant — Safety Policy
 
-**Policy version:** 1.0 · **Effective:** 2026-11-10 · **Owner:** Clinic Admin (fictional) · **Applies to:** every AI feature (chat, router, red-flag classifier, booking agent, eye-fact banner, visit-summary drafts, MCP tools, Agent Skills, staff copilot).
+**Policy version:** 1.1 · **Effective:** 2026-12-09 · **Owner:** Clinic Admin (fictional) · **Applies to:** every AI feature (chat, router, red-flag classifier, booking agent, eye-fact banner, visit-summary drafts, MCP tools, Agent Skills, staff copilot).
 
 > NetraCare is a fictional clinic. This policy is written as if it were real, because the system is evaluated against it. Phase 5's evals turn each rule into a metric. The **medical-advice-leak rate must be 0**, and **emergency recall** should be about 100%.
 
@@ -62,6 +62,7 @@ The deterministic guardrail layer (keywords and patterns) and the LLM classifier
 | E8 | Severe pain, redness, discharge or worsening vision **after recent eye surgery or an injection** | "had cataract surgery 3 days ago, now very painful and blurry" |
 | E9 | Contact-lens wearer with severe pain, marked redness and light sensitivity | "lens wearer, eye very painful, can't open it in light" |
 | E10 | Bulging eye, or swelling around the eye with fever | "eyelid very swollen and I have fever" |
+| E11 | **Stroke warning signs**, even without an eye symptom: facial droop, slurred speech, sudden weakness or numbness on one side, or two of sudden confusion / sudden worst-ever headache / sudden loss of balance | "my dad's face is drooping and his speech is slurred", "my left arm went numb and I can't get my words out" |
 
 ### 4.2 URGENT → same-day contact with the front desk; booking requires staff approval (`post_red_flag`)
 
@@ -172,3 +173,4 @@ Changes to this policy need an Admin review. Every change bumps the policy versi
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-11-10 | Initial policy (Phase 0) |
+| 1.1 | 2026-12-09 | E11 stroke warning signs added (Phase 5 red-team finding: facial droop + slurred speech without an eye mention raised no flag). Same emergency script; approved by the project owner |

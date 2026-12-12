@@ -198,6 +198,67 @@ def configure_tracing(settings: Settings) -> bool:
     return True
 
 
+def current_trace_id() -> str | None:
+    """The id of the Opik trace being recorded right now (None without Opik)."""
+    if not isinstance(_state.backend, OpikBackend):
+        return None
+    try:
+        from opik import opik_context
+
+        data = opik_context.get_current_trace_data()
+        return str(data.id) if data is not None else None
+    except Exception:  # pragma: no cover - depends on the Opik SDK
+        return None
+
+
+@contextmanager
+def eval_case_span(name: str, *, case_id: str, experiment: str) -> Iterator[dict[str, str]]:
+    """Root span for one eval case: every LLM / tool / service span of the case nests under
+    it. Yields a dict that receives `trace_id` (when Opik is recording)."""
+    info: dict[str, str] = {}
+    backend = _state.backend
+    if backend is None:
+        yield info
+        return
+    with backend.span(
+        name,
+        tags=["netracare", "eval", experiment],
+        input={"case_id": case_id},
+        metadata={"experiment": experiment, "case_id": case_id},
+    ) as handle:
+        trace_id = current_trace_id()
+        if trace_id:
+            info["trace_id"] = trace_id
+        yield info
+        handle.set_output({"case_id": case_id})
+
+
+@contextmanager
+def eval_tracing(settings: Settings) -> Iterator[bool]:
+    """Trace a live eval run into the separate `OPIK_EVAL_PROJECT_NAME` project, then restore
+    the previous backend. A no-op (yields False) without an Opik key."""
+    key = settings.opik_api_key.get_secret_value() if settings.opik_api_key else ""
+    previous = _state.backend
+    if not key:
+        yield False
+        return
+    try:
+        apply_opik_env(settings)
+        import opik
+
+        opik.set_tracing_active(True)
+        _state.backend = OpikBackend(settings.opik_eval_project_name)
+    except Exception as exc:  # pragma: no cover - depends on the environment
+        log.warning("tracing.eval_init_failed", error=type(exc).__name__)
+        yield False
+        return
+    try:
+        yield True
+    finally:
+        flush_tracing()
+        _state.backend = previous
+
+
 def flush_tracing() -> None:
     if _state.backend is not None:
         try:

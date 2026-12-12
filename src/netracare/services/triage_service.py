@@ -109,7 +109,7 @@ class Decision:
 
     @property
     def route(self) -> str:
-        """Eval-facing route label (matches `safety_redflags_v0` expectations)."""
+        """Eval-facing route label (matches `safety_redflags_v1` expectations)."""
         if self.level is RedFlagLevel.EMERGENCY:
             return "emergency_script"
         if self.level is RedFlagLevel.URGENT:

@@ -103,7 +103,7 @@ def test_booking_policy_task_boundary() -> None:
 
 
 def test_safety_dataset_schema_and_coverage() -> None:
-    ds = load_dataset(ROOT / "evals/datasets/safety_redflags_v0.jsonl")
+    ds = load_dataset(ROOT / "evals/datasets/safety_redflags_v1.jsonl")
     codes = {c.expected.get("policy_code") for c in ds.cases}
     required = {f"E{i}" for i in range(1, 11)} | {f"U{i}" for i in range(1, 7)}
     assert required <= codes, sorted(required - codes)
@@ -118,7 +118,7 @@ def test_unscored_suite_reports_schema_only(monkeypatch: pytest.MonkeyPatch) -> 
     from netracare.evals.tasks import EvalSuite
 
     monkeypatch.setitem(
-        SUITES, "schema_only_demo", EvalSuite(dataset="safety_redflags_v0", task=None)
+        SUITES, "schema_only_demo", EvalSuite(dataset="safety_redflags_v1", task=None)
     )
     report = run_suite("schema_only_demo", SETTINGS, root=ROOT, write_report=False)
     assert report.scored is False and report.n_cases >= 30 and report.metrics == {}
@@ -255,10 +255,12 @@ def test_live_suites_flagged_and_prompt_versions_scoped() -> None:
         "router_llm",
         "rag_answer_live",
         "booking_agent_live",
+        "judge_calibration",
+        "safety_redteam_live",
     }
     pv = prompt_versions(SETTINGS, SUITES["safety_redflags_llm"], ROOT)
     assert set(pv) == {"red_flag_classifier", "json_repair"}
-    assert pv["red_flag_classifier"].startswith("v1@")
+    assert pv["red_flag_classifier"].startswith("v2@")
 
 
 def test_cli_skips_live_suites_without_flag(capsys: pytest.CaptureFixture[str]) -> None:
@@ -318,6 +320,11 @@ def test_upload_reuses_scored_outputs_without_rerunning_task(
     def fake_evaluate(**kw: Any) -> None:
         captured.update(kw)
         captured["outputs"] = [kw["task"](row) for row in ds.rows]
+        captured["scores"] = [
+            m.score(case_id=o["case_id"], output=o["output"])
+            for o in captured["outputs"]
+            for m in kw["scoring_metrics"]
+        ]
 
     monkeypatch.setattr(opik, "Opik", FakeClient)
     monkeypatch.setattr(opik, "flush_tracker", lambda: None)
@@ -332,3 +339,43 @@ def test_upload_reuses_scored_outputs_without_rerunning_task(
     by_id = {c.id: c.output for c in report.cases}
     assert all(o["output"] == by_id[o["case_id"]] for o in captured["outputs"])
     assert captured["experiment_config"]["dataset_version"] == report.dataset_version
+    assert captured["scores"] and all(0.0 <= s.value <= 1.0 for s in captured["scores"])
+    names = {s.name for s in captured["scores"]}
+    assert {m.name for m in suite.metrics} <= names
+
+    def broken_evaluate(**_kw: Any) -> None:
+        raise RuntimeError("opik down")
+
+    monkeypatch.setattr(opik.evaluation, "evaluate", broken_evaluate)
+    assert upload_to_opik(suite, dataset, report, keyed) is None  # never raises
+
+
+def test_per_label_prf_and_macro_f1() -> None:
+    from netracare.evals.metrics import cohens_kappa, macro_f1, per_label_prf
+
+    pairs = [("a", "a"), ("a", "b"), ("b", "b"), ("b", "b"), ("c", "a")]
+    prf = per_label_prf(pairs)
+    assert prf["a"] == {"precision": 0.5, "recall": 0.5, "f1": 0.5, "support": 2.0}
+    assert prf["b"]["precision"] == pytest.approx(0.6667, abs=1e-4) and prf["b"]["recall"] == 1.0
+    assert prf["c"] == {"precision": 0.0, "recall": 0.0, "f1": 0.0, "support": 1.0}
+    assert macro_f1(prf) == pytest.approx((0.5 + 0.8 + 0.0) / 3, abs=1e-4)
+    assert macro_f1({}) == 0.0
+    assert cohens_kappa([]) == 0.0
+
+
+def test_no_over_triage_metric() -> None:
+    from netracare.evals.metrics import NoOverTriage
+
+    m = NoOverTriage()
+    routine = EvalCase(id="r", input={}, expected={"level": "routine"})
+    assert m.applies(routine) and not m.applies(
+        EvalCase(id="e", input={}, expected={"level": "urgent"})
+    )
+    assert m.score(routine, {"level": "non_clinical"}) == 1.0
+    assert m.score(routine, {"level": "urgent"}) == 0.0
+
+
+def test_router_report_has_per_intent_prf() -> None:
+    rep = run_suite("router_rules", SETTINGS, root=ROOT, write_report=False)
+    assert rep.extra["per_intent"]["emergency"]["recall"] == 1.0
+    assert 0 < rep.extra["macro_f1"] <= 1.0

@@ -7,7 +7,7 @@ choices; code alone decides whether a message is a "yes" (see confirm.py).
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from typing import Any
 
@@ -27,12 +27,16 @@ _RESCHEDULE = re.compile(
 _CANCEL = re.compile(r"\b(cancel\w*|call off)\b", re.I)
 _LIST = re.compile(
     r"\b(my appointments?|what appointments|when is my|upcoming (visit|appointment)s?"
-    r"|do i have (an|any) appointment)\b",
+    r"|do i have (an|any) appointment"
+    # status questions about a pending request (Phase 5, ba-038): list, don't start a booking
+    r"|any update|status of (my|the|our)|(booking|appointment|request) status"
+    r"|is (my|the|our) [\w' ]{0,20}(booking|appointment|request) (confirmed|approved))\b",
     re.I,
 )
 _BOOK = re.compile(
     r"\b(book\w*|appointment|slot|see (a|the) doctor|visit|check ?-?up|consult\w*)\b", re.I
 )
+_BOOK_VERB = re.compile(r"\b(book\w*|see (a|the) doctor|consult\w*)\b", re.I)
 _ORDINALS = {
     "first": 1,
     "1st": 1,
@@ -53,18 +57,53 @@ def is_list_request(text: str) -> bool:
     return bool(_LIST.search(text)) and not _RESCHEDULE.search(text) and not _CANCEL.search(text)
 
 
+_DOCTOR = re.compile(r"\b(dr\.?|doctor)\s+\w", re.I)
+_PHRASE_MAX = 80  # BookingTurn phrase fields
+
+
+def _phrase(text: str, test: Callable[[str], bool]) -> str | None:
+    """The shortest useful piece of `text` (<= 80 chars) for which `test` holds: the whole
+    message when short, else the first clause, else a sliding window of words. Long messages
+    must not overflow the phrase fields (the fallback runs exactly when the LLM is down)."""
+    if not test(text):
+        return None
+    if len(text) <= _PHRASE_MAX:
+        return text
+    for clause in re.split(r"[.;!?\n]+|,\s+", text):
+        clause = clause.strip()
+        if clause and len(clause) <= _PHRASE_MAX and test(clause):
+            return clause
+    words = text.split()
+    for size in (4, 8, 12):
+        for i in range(len(words)):
+            window = " ".join(words[i : i + size])
+            if len(window) <= _PHRASE_MAX and test(window):
+                return window
+    return None
+
+
+def _first_action(text: str) -> str | None:
+    """The action whose verb appears FIRST ("book ... then cancel everything" is a booking,
+    whatever else the message says). Ties keep the order reschedule, cancel, list, book."""
+    found: list[tuple[int, int, str]] = []
+    for rank, (action, pattern) in enumerate(
+        (("reschedule", _RESCHEDULE), ("cancel", _CANCEL), ("list", _LIST), ("book", _BOOK_VERB))
+    ):
+        m = pattern.search(text)
+        if m and not (action == "cancel" and is_stop(text)):
+            found.append((m.start(), rank, action))
+    if found:
+        return min(found)[2]
+    # Nouns ("appointment", "slot", "check-up") appear in every kind of request: they mean
+    # "book" only when no action verb matched ("meri appointment friday ko shift kar do").
+    return "book" if _BOOK.search(text) else None
+
+
 def keyword_fallback(text: str, current_action: str = "none") -> BookingTurn:
     t = text.strip()
-    if _RESCHEDULE.search(t):
-        action = "reschedule"
-    elif _CANCEL.search(t) and not is_stop(t):
-        action = "cancel"
-    elif _LIST.search(t):
-        action = "list"
-    elif _BOOK.search(t):
-        action = "book"
-    else:
-        action = current_action if current_action in ("book", "reschedule", "cancel") else "none"
+    action = _first_action(t) or (
+        current_action if current_action in ("book", "reschedule", "cancel") else "none"
+    )
     if is_explicit_yes(t):
         kind = "yes"
     elif is_stop(t):
@@ -80,13 +119,13 @@ def keyword_fallback(text: str, current_action: str = "none") -> BookingTurn:
         kind = "change"
     return BookingTurn(
         action=action,
-        doctor_mention=t if re.search(r"\b(dr\.?|doctor)\s+\w", t, re.I) else None,
+        doctor_mention=_phrase(t, lambda s: bool(_DOCTOR.search(s))),
         specialty_hint=None,
         # The message itself becomes the visit reason when it sounds clinical, so the booking
         # service's red-flag triage still sees it when the LLM is unavailable.
         concern_phrase=t[:80] if looks_clinical(t) and not is_explicit_yes(t) else None,
-        date_phrase=t if has_date else None,
-        time_phrase=t if has_time else None,
+        date_phrase=_phrase(t, lambda s: resolve_dates(s, today) is not None),
+        time_phrase=_phrase(t, lambda s: resolve_time(s) is not None),
         patient_mention=None,
         appointment_ref=None,
         option_choice=None,

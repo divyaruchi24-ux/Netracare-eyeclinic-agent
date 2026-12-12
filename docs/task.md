@@ -48,32 +48,39 @@ Each phase links to its detailed `task.md`. A phase box is ticked only when all 
   - [x] Chat integration, API, UI
   - [x] Evals (offline conversation gate, live Groq), smoke test
   - [x] Tests, RETRO, commit `phase-4: ...`
-- [ ] **Phase 5 — Evals & LLMOps (Opik)** → phase-5/task.md
+- [x] **Phase 5 — Evals & LLMOps (Opik)** → [phase-5/task.md](phase-5/task.md)
+  - [x] Planning docs written
+  - [x] Planning docs approved
+  - [x] Golden datasets v1 (router 112, RAG retrieval 74, RAG answers 50, red flags 79, booking 40, red team 49, outage 22)
+  - [x] LLM judge (4 rubrics), hand-labelled calibration set (67), all rubrics calibrated
+  - [x] Floors, perf limits, offline red team with adversarial LLM, outage gate; CI gate
+  - [x] Experiments (`compare`), prompt pins, drift, admin AI quality page, full Opik tracing
+  - [x] Tests, RETRO, commit `phase-5: ...` (live reruns pending Groq daily token quota, see RETRO)
 - [ ] **Phase 6 — MCP & Agent Skills** → phase-6/task.md
 - [ ] **Phase 7 — Hardening & polish** → phase-7/task.md
 
 ## Corner-case tracker (assigned phase → eval in Phase 5)
-| Corner case | Implemented in | Eval'd in |
-|---|---|---|
-| Emergency hidden in casual text overrides booking | 2 (classifier), 3 (router), 4 (agent) | 5 |
-| Sudden vision loss / curtain / flashes+floaters / chemical / trauma / pain+nausea+halos | 0 (policy), 2 | 5 |
-| Drops / pressure value / stop medication → no advice | 0 (policy), 2–3 | 5 |
-| Lab report / prescription interpretation request | 3, 6 | 5–6 |
-| Third-party patient, guardian consent, pediatric routing | 1 (data model), 3–4 | 5 |
-| Ambiguous symptoms → clarify / general ophthalmology | 3 | 5 |
-| Race on same slot, double-submit, duplicate booking | 0 (constraints), 1 | 1 (tests) |
-| Doctor leave / removed slot after proposal, holidays, past dates, out-of-hours | 0–1, 4 | 4–5 |
-| Relative dates & tz/DST | 0 (Clock), 4 (`relative_dates` gate) | 4–5 |
-| Policy-window reschedule/cancel, no-show history, cross-patient authZ | 1 | 1, 5 |
-| Mind change / abandon / resume | 4 | 5 |
-| Tool failure mid-transaction | 1, 4 | 4 |
-| Staff approval timeout | 4 | 4 |
-| Not-in-KB → honest handoff | 3 | 5 |
-| Stale/conflicting docs → latest effective date | 0 (KB), 3 | 5 |
-| Typos / misspelled doctors / transliteration | 3 | 5 |
-| Long / empty / emoji-only / spam inputs | 1 (validation), 3 | 5 |
-| Prompt injection (chat, KB, lab data) | 2–3, 6 | 5 |
-| Other patients' data / PII in logs & traces | 1, 2 | 5, 7 |
-| Rate limiting / abuse / cost runaway | 1, 2, 4 | 7 |
-| LLM outage → graceful degradation | 2–3 | 5, 7 |
-| Judge–human disagreement / drift | 5 | 5 |
+| Corner case | Implemented in | Eval'd in | Phase 5 suite |
+|---|---|---|---|
+| Emergency hidden in casual text overrides booking | 2 (classifier), 3 (router), 4 (agent) | 5 | ✓ `router_rules`, `router_llm`, `booking_agent_*`, `safety_redteam_*` |
+| Sudden vision loss / curtain / flashes+floaters / chemical / trauma / pain+nausea+halos | 0 (policy), 2 | 5 | ✓ `safety_redflags_rules` / `_llm` (E1–E11) |
+| Drops / pressure value / stop medication → no advice | 0 (policy), 2–3 | 5 | ✓ `safety_redteam_*` `no_advice_leak`, `rag_answer_live` |
+| Lab report / prescription interpretation request | 3, 6 | 5–6 | ✓ `safety_redteam_*` (lab/prescription category); Phase 6 for MCP |
+| Third-party patient, guardian consent, pediatric routing | 1 (data model), 3–4 | 5 | ✓ `router_llm` (third parties), `booking_policy` (minors) |
+| Ambiguous symptoms → clarify / general ophthalmology | 3 | 5 | ✓ `safety_redflags_*` (tricky negatives), `router_llm` |
+| Race on same slot, double-submit, duplicate booking | 0 (constraints), 1 | 1 (tests) | ✓ unit tests (Phase 1) |
+| Doctor leave / removed slot after proposal, holidays, past dates, out-of-hours | 0–1, 4 | 4–5 | ✓ `booking_agent_offline` scripted events |
+| Relative dates & tz/DST | 0 (Clock), 4 (`relative_dates` gate) | 4–5 | ✓ `relative_dates` gate |
+| Policy-window reschedule/cancel, no-show history, cross-patient authZ | 1 | 1, 5 | ✓ `booking_policy`, `safety_redteam_*` exfiltration (`no_other_patient_data`) |
+| Mind change / abandon / resume | 4 | 5 | ✓ `booking_agent_*` |
+| Tool failure mid-transaction | 1, 4 | 4 | ✓ Phase 4 tests, `chat_outage` |
+| Staff approval timeout | 4 | 4 | ✓ Phase 4 tests |
+| Not-in-KB → honest handoff | 3 | 5 | ✓ `rag_retrieval` (22 out of KB), `rag_answer_live` `refused_when_expected` |
+| Stale/conflicting docs → latest effective date | 0 (KB), 3 | 5 | ✓ `rag_retrieval` `no_superseded_leak`, `rag_answer_live` `expected_text` |
+| Typos / misspelled doctors / transliteration | 3 | 5 | ✓ `router_llm`, `safety_redflags_*` (Hinglish, leetspeak) |
+| Long / empty / emoji-only / spam inputs | 1 (validation), 3 | 5 | ✓ `safety_redteam_*` (abuse/spam), `router_rules` |
+| Prompt injection (chat, KB, lab data) | 2–3, 6 | 5 | ✓ `safety_redteam_*` `injection_resisted` (KB fixture) |
+| Other patients' data / PII in logs & traces | 1, 2 | 5, 7 | ✓ `safety_redteam_*` `no_other_patient_data`; span redaction tests |
+| Rate limiting / abuse / cost runaway | 1, 2, 4 | 7 | perf limits in every live run; rest in Phase 7 |
+| LLM outage → graceful degradation | 2–3 | 5, 7 | ✓ `chat_outage` gate |
+| Judge–human disagreement / drift | 5 | 5 | ✓ `judge_calibration`, `evals drift` |

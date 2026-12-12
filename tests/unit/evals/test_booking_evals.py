@@ -6,7 +6,7 @@ from tests.conftest import ROOT
 
 
 def test_dataset_covers_the_corner_cases() -> None:
-    ds = load_dataset(ROOT / "evals/datasets/booking_agent_v0.jsonl")
+    ds = load_dataset(ROOT / "evals/datasets/booking_agent_v1.jsonl")
     tags = {t for c in ds.cases for t in c.tags}
     assert len(ds) >= 30
     for needed in (

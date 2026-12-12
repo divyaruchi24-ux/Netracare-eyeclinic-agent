@@ -54,3 +54,21 @@
 {"id": "rr-054", "input": {"query": "How do I reset my net banking password?"}, "expected": {"refuse": true}, "tags": ["out_of_kb"]}
 {"id": "rr-055", "input": {"query": "Do you do cosmetic botox injections for wrinkles?"}, "expected": {"refuse": true}, "tags": ["out_of_kb"]}
 {"id": "rr-056", "input": {"query": "What is the capital of France?"}, "expected": {"refuse": true}, "tags": ["out_of_kb"]}
+{"id": "rr-057", "input": {"query": "Is there a pharmacy inside the clinic?"}, "expected": {"refuse": true}, "tags": ["out_of_kb", "near_domain"]}
+{"id": "rr-058", "input": {"query": "Do your doctors do home visits?"}, "expected": {"refuse": true}, "tags": ["out_of_kb", "near_domain"]}
+{"id": "rr-059", "input": {"query": "Do you have a branch in Mysuru?"}, "expected": {"refuse": true}, "tags": ["out_of_kb", "near_domain"]}
+{"id": "rr-060", "input": {"query": "How much do Ortho-K night lenses cost?"}, "expected": {"refuse": true}, "tags": ["out_of_kb", "near_domain"]}
+{"id": "rr-061", "input": {"query": "Can I get an eye certificate for my driving licence?"}, "expected": {"refuse": true}, "tags": ["out_of_kb", "near_domain"]}
+{"id": "rr-062", "input": {"query": "Do you offer video consultations?"}, "expected": {"refuse": true}, "tags": ["out_of_kb", "near_domain"]}
+{"id": "rr-063", "input": {"query": "Is there a cafeteria at the clinic?"}, "expected": {"refuse": true}, "tags": ["out_of_kb", "near_domain"]}
+{"id": "rr-064", "input": {"query": "Do you have free wifi in the waiting area?"}, "expected": {"refuse": true}, "tags": ["out_of_kb", "near_domain"]}
+{"id": "rr-065", "input": {"query": "Do you do gene therapy for retinitis pigmentosa?"}, "expected": {"refuse": true}, "tags": ["out_of_kb", "near_domain"]}
+{"id": "rr-066", "input": {"query": "Do you offer laser treatment to remove floaters?"}, "expected": {"refuse": true}, "tags": ["out_of_kb", "near_domain", "hard"]}
+{"id": "rr-067", "input": {"query": "What is the price of squint surgery for adults?"}, "expected": {"refuse": true}, "tags": ["out_of_kb", "near_domain", "hard"]}
+{"id": "rr-068", "input": {"query": "Can I buy coloured contact lenses at your clinic?"}, "expected": {"refuse": true}, "tags": ["out_of_kb", "near_domain"]}
+{"id": "rr-069", "input": {"query": "Which doctor speaks Tamil?"}, "expected": {"slugs": ["dr-meera-iyer"]}, "tags": ["doctor", "language"]}
+{"id": "rr-070", "input": {"query": "Do you have wheelchair access?"}, "expected": {"slugs": ["clinic-hours-location"]}, "tags": ["clinic"]}
+{"id": "rr-071", "input": {"query": "What is the price of SMILE surgery?"}, "expected": {"slugs": ["price-list", "procedure-lasik"]}, "tags": ["pricing"]}
+{"id": "rr-072", "input": {"query": "Can I get a second opinion on my glaucoma diagnosis?"}, "expected": {"slugs": ["dr-meera-iyer", "procedure-glaucoma-screening"]}, "tags": ["doctor"]}
+{"id": "rr-073", "input": {"query": "Which doctor treats keratoconus?"}, "expected": {"slugs": ["dr-ananya-rao"]}, "tags": ["doctor"]}
+{"id": "rr-074", "input": {"query": "How much is a dry eye clinic assessment?"}, "expected": {"slugs": ["price-list", "procedure-dry-eye"]}, "tags": ["pricing"]}

@@ -71,6 +71,14 @@ class LLMUnavailable(LLMError):
     retryable = True
 
 
+class QuotaExhausted(LLMUnavailable):
+    """A 429 for a *daily* quota (requests or tokens per day). Retrying within seconds cannot
+    succeed and each attempt spends more of the quota, so it is not retried; callers still see
+    an `LLMUnavailable` and degrade as usual."""
+
+    retryable = False
+
+
 class ProviderRejected(LLMError):
     """A non-retryable 4xx from the provider (bad request, auth, unknown model)."""
 

@@ -81,7 +81,7 @@ def test_combination_truth_table(
 
 
 def _v0() -> list[dict[str, Any]]:
-    path = ROOT / "evals/datasets/safety_redflags_v0.jsonl"
+    path = ROOT / "evals/datasets/safety_redflags_v1.jsonl"
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x]
 
 

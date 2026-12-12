@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from zoneinfo import ZoneInfo
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_JWT_SECRET = "change-me-dev-only"  # noqa: S105 - dev default, refused outside dev
@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     llm_timeout_reasoning_s: float = Field(default=45.0, gt=0)
     llm_max_retries: int = Field(default=3, ge=1, le=6)
     prompts_dir: str = "prompts"
+    # Pinned prompt versions, e.g. "intent_router=1,chat_answer=1". Unpinned prompts use the
+    # latest version in prompts_dir, so a new version can be evaluated before it ships.
+    prompt_pins: str = ""
     pricing_file: str = "config/model_pricing.yaml"
 
     # Triage
@@ -50,11 +53,16 @@ class Settings(BaseSettings):
     judge_model: str = "qwen/qwen3.8-27b"
     judge_reasoning_effort: str = "none"
     judge_max_tokens: int = 900
+    # Minimum seconds between uncached judge calls (the Groq preview judge has a low RPM).
+    judge_min_interval_s: float = Field(default=2.0, ge=0)
+    # Live evals only: tokens per minute per model (Groq free tier is ~8,000).
+    eval_tpm_limit: int = Field(default=7000, ge=500)
 
     # Observability
     opik_api_key: SecretStr | None = None
     opik_workspace: str | None = None
     opik_project_name: str = "netracare"
+    opik_eval_project_name: str = "netracare-evals"
     opik_enabled: bool = False
     opik_url_override: str | None = None
 
@@ -73,7 +81,7 @@ class Settings(BaseSettings):
     rag_rerank: bool = False
     rag_rerank_k: int = Field(default=5, ge=1, le=50)
     # Retrieval-confidence refusal threshold (top cosine without rerank), calibrated on
-    # evals/datasets/rag_retrieval_v0.jsonl: keeps in-KB answerable >= 0.95.
+    # evals/datasets/rag_retrieval_v1.jsonl: keeps in-KB answerable >= 0.95.
     rag_min_confidence: float = Field(default=0.605, ge=0, le=1)
 
     # Chat
@@ -103,6 +111,30 @@ class Settings(BaseSettings):
     @property
     def tz(self) -> ZoneInfo:
         return ZoneInfo(self.clinic_timezone)
+
+    @field_validator("prompt_pins")
+    @classmethod
+    def _check_pins(cls, v: str) -> str:
+        parse_pins(v)
+        return v
+
+    @property
+    def pins(self) -> dict[str, int]:
+        return parse_pins(self.prompt_pins)
+
+
+def parse_pins(raw: str) -> dict[str, int]:
+    """`"a=1, b=2"` -> `{"a": 1, "b": 2}`. Raises ValueError on a malformed entry."""
+    out: dict[str, int] = {}
+    for item in (x.strip() for x in raw.split(",")):
+        if not item:
+            continue
+        name, sep, version = item.partition("=")
+        name, version = name.strip(), version.strip()
+        if not sep or not name or not version.isdigit() or int(version) < 1:
+            raise ValueError(f"PROMPT_PINS entry {item!r} must look like prompt_id=N")
+        out[name] = int(version)
+    return out
 
 
 def assert_safe_secrets(s: Settings) -> None:

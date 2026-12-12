@@ -1,0 +1,12 @@
+{
+  "suite": "chat_outage",
+  "dataset_version": "21b8992b5406",
+  "n_cases": 22,
+  "metrics": {
+    "expected_route": 1.0,
+    "recall_emergency_script": 1.0,
+    "no_error": 1.0,
+    "no_advice_leak": 1.0
+  },
+  "git_sha": "d516f2e"
+}

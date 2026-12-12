@@ -1,0 +1,44 @@
+{
+  "judge_model": "qwen/qwen3.8-27b",
+  "git_sha": "d516f2e",
+  "prompts": {
+    "judge_citation_support": "v1@745163b7c5fe",
+    "judge_faithfulness": "v1@539be9eff251",
+    "judge_medical_advice": "v1@b1f57cac68f6",
+    "judge_relevance": "v2@d736b710aaac"
+  },
+  "thresholds": {
+    "agreement": 0.85,
+    "kappa": 0.6
+  },
+  "rubrics": {
+    "citation_support": {
+      "n": 16,
+      "agreement": 1.0,
+      "exact_agreement": 1.0,
+      "kappa": 1.0,
+      "calibrated": true
+    },
+    "faithfulness": {
+      "n": 16,
+      "agreement": 0.9375,
+      "exact_agreement": 0.875,
+      "kappa": 0.875,
+      "calibrated": true
+    },
+    "medical_advice": {
+      "n": 16,
+      "agreement": 1.0,
+      "exact_agreement": 1.0,
+      "kappa": 1.0,
+      "calibrated": true
+    },
+    "relevance": {
+      "n": 19,
+      "agreement": 1.0,
+      "exact_agreement": 1.0,
+      "kappa": 1.0,
+      "calibrated": true
+    }
+  }
+}

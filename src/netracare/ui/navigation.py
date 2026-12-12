@@ -122,9 +122,9 @@ ADMIN = [
     ),
     PageSpec(
         "admin_llm_usage.py",
-        "AI usage",
+        "AI usage & quality",
         ":material/monitoring:",
-        "LLM calls, tokens and cost against the daily and monthly budget.",
+        "LLM cost against the budget, latency, errors, intents, safety counts, drift and KB gaps.",
     ),
     PageSpec(
         "admin_kb.py",

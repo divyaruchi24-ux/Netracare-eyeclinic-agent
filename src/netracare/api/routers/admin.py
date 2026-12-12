@@ -15,6 +15,7 @@ from netracare.db.models import StaffUser, User
 from netracare.domain.enums import ActorType, Role
 from netracare.llm.usage import usage_report
 from netracare.repositories.audit_repo import AuditFilters, search_audit
+from netracare.services.ai_quality_service import AiQualityService
 from netracare.services.user_service import UserService
 
 router = APIRouter(tags=["admin"])
@@ -161,6 +162,78 @@ class LLMUsageOut(Schema):
     by_purpose: dict[str, UsageBucket]
     by_status: dict[str, int]
     recent: list[LLMCallOut]
+
+
+class PurposeQualityOut(Schema):
+    calls: int
+    errors: int
+    error_rate: float
+    p50_ms: float
+    p95_ms: float
+
+
+class KbGapOut(Schema):
+    question: str  # redacted user text
+    count: int
+
+
+class AiQualityOut(Schema):
+    days: int
+    conversations: int
+    cost_per_conversation_mean: float
+    cost_per_conversation_p95: float
+    llm: dict[str, PurposeQualityOut]
+    intents: dict[str, int]
+    modes: dict[str, int]
+    refusals: int
+    handoffs: int
+    emergencies: int
+    urgent: int
+    drift_psi: float | None
+    drift_status: str
+    under_covered: list[str]
+    kb_gaps: list[KbGapOut]
+    opik_project: str
+
+
+@router.get("/admin/ai-quality", response_model=AiQualityOut)
+def ai_quality(
+    user: AdminUserDep,
+    db: DbSession,
+    clock: ClockDep,
+    settings: SettingsDep,
+    days: Annotated[int, Query(ge=1, le=90)] = 30,
+) -> AiQualityOut:
+    """Production AI quality: latency, errors, cost per conversation, intents, safety counts,
+    drift vs the golden router set and KB gaps. Eval results live in Opik and CI."""
+    q = AiQualityService(db, clock).summary(days)
+    return AiQualityOut(
+        days=q.days,
+        conversations=q.conversations,
+        cost_per_conversation_mean=q.cost_per_conversation_mean,
+        cost_per_conversation_p95=q.cost_per_conversation_p95,
+        llm={
+            k: PurposeQualityOut(
+                calls=v.calls,
+                errors=v.errors,
+                error_rate=v.error_rate,
+                p50_ms=v.p50_ms,
+                p95_ms=v.p95_ms,
+            )
+            for k, v in q.llm.items()
+        },
+        intents=q.intents,
+        modes=q.modes,
+        refusals=q.refusals,
+        handoffs=q.handoffs,
+        emergencies=q.emergencies,
+        urgent=q.urgent,
+        drift_psi=q.drift_psi,
+        drift_status=q.drift_status,
+        under_covered=q.under_covered,
+        kb_gaps=[KbGapOut(question=g, count=n) for g, n in q.kb_gaps],
+        opik_project=settings.opik_project_name,
+    )
 
 
 @router.get("/admin/llm-usage", response_model=LLMUsageOut)

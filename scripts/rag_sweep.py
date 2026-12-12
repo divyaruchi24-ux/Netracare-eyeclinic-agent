@@ -1,6 +1,6 @@
 """Tune retrieval: k, rerank on/off (and rerank depth), confidence signal and threshold.
 
-Runs the real retriever (fastembed models) over evals/datasets/rag_retrieval_v0.jsonl and
+Runs the real retriever (fastembed models) over evals/datasets/rag_retrieval_v1.jsonl and
 writes reports/evals/rag_sweep-<ts>.{json,md}. No LLM calls.
 
     python -m uv run python scripts/rag_sweep.py
@@ -38,7 +38,7 @@ def _run(config: dict[str, Any]) -> list[dict[str, Any]]:
         update={k: v for k, v in config.items() if k != "name"} | {"rag_top_k": max(KS)}
     )
     index = make_index(settings)
-    dataset = load_dataset(Path("evals/datasets/rag_retrieval_v0.jsonl"))
+    dataset = load_dataset(Path("evals/datasets/rag_retrieval_v1.jsonl"))
     rows = []
     for case in dataset.cases:
         started = time.perf_counter()

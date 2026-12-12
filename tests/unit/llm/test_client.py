@@ -58,7 +58,9 @@ def test_success_records_call_and_cost(
     assert isinstance(result.value, TriageLLMOutput)
     # 1000 * 0.075/1M + 500 * 0.30/1M
     assert result.cost_usd == Decimal("0.000225")
-    assert result.prompt_id == "red_flag_classifier" and result.prompt_version == 1
+    assert (
+        result.prompt_id == "red_flag_classifier" and result.prompt_version == 2
+    )  # latest (v2 adds E11)
     (row,) = _rows(factory)
     assert row.status == LLMCallStatus.OK
     assert (row.input_tokens, row.output_tokens, row.attempts) == (1000, 500, 1)
@@ -226,7 +228,7 @@ def test_llm_call_row_has_no_prompt_text(
     assert span["type"] == "llm" and span["name"] == "llm.triage"
     assert secret not in str(span)
     assert span["usage"]["provider"] == "fake" and span["usage"]["prompt_tokens"] == 100
-    assert span["metadata"]["prompt"] == "red_flag_classifier@v1"
+    assert span["metadata"]["prompt"] == "red_flag_classifier@v2"
 
 
 def test_failed_span_records_error(make_client: MakeClient, backend: RecordingBackend) -> None:

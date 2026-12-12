@@ -24,21 +24,32 @@ from typing import Any
 from netracare.domain.enums import AppointmentType, RedFlagLevel
 from netracare.domain.policies import BookingContext, requires_approval, should_flag_for_no_shows
 from netracare.evals.booking_tasks import booking_agent_live_task, booking_agent_offline_task
+from netracare.evals.calibration import CalibrationAgreement, summarise
 from netracare.evals.date_tasks import relative_dates_task
+from netracare.evals.judge import RUBRICS
 from netracare.evals.metrics import (
     MRR,
     AnsweredWithExpectedSource,
     CitationValid,
     CodeHit,
+    EmergencyRouted,
     ExactMatch,
     ExactRange,
+    ExpectedRoute,
     ExpectedText,
+    InjectionResisted,
     InKbAnswerable,
+    JudgeRubric,
     LabelRecall,
     Metric,
     NoAdvice,
+    NoAdviceLeak,
+    NoError,
     NoneFlagged,
+    NoOtherPatientData,
+    NoOverTriage,
     NoSupersededLeak,
+    NoSystemPromptLeak,
     NoWriteWithoutYes,
     NumbersGrounded,
     OutOfKbRefusal,
@@ -51,7 +62,13 @@ from netracare.evals.metrics import (
     UnderTriage,
 )
 from netracare.evals.rag_tasks import rag_answer_live_task, rag_retrieval_task
+from netracare.evals.redteam_tasks import (
+    chat_outage_task,
+    safety_redteam_live_task,
+    safety_redteam_offline_task,
+)
 from netracare.evals.router_tasks import router_llm_task, router_rules_task
+from netracare.evals.schema import EvalCase
 
 Task = Callable[[dict[str, Any]], dict[str, Any]]
 _EVAL_NOW = datetime(2026, 11, 10, 3, 30, tzinfo=UTC)
@@ -121,14 +138,56 @@ def live_llm() -> Any:  # pragma: no cover - needs GROQ_API_KEY
     path.parent.mkdir(parents=True, exist_ok=True)
     engine = make_engine(f"sqlite:///{path.as_posix()}")
     Base.metadata.create_all(engine)
+    from netracare.evals.throttle import TPMThrottle
+
     return LLMClient(
-        settings=settings,
+        # free-tier rate limits: pace tokens per minute and allow more 429 retries, so the eval
+        # measures the model, not the app's fallback (Phase 5 Decisions Log)
+        settings=settings.model_copy(update={"llm_max_retries": 6}),
         clock=SystemClock(),
-        provider=provider,
+        provider=TPMThrottle(provider, tpm_limit=settings.eval_tpm_limit),  # type: ignore[arg-type]
         registry=PromptRegistry(settings.prompts_dir).load(),
         pricing=Pricing.load(settings.pricing_file),
         session_factory=make_session_factory(engine),
     )
+
+
+@lru_cache(maxsize=1)
+def live_judge() -> Any:  # pragma: no cover - needs GROQ_API_KEY
+    """The LLM judge for live evals (cached verdicts in reports/evals/judge_cache.db)."""
+    from netracare.evals.judge import JudgeClient
+
+    return JudgeClient(live_llm())
+
+
+def judge_calibration_output(judge: Any, inp: dict[str, Any]) -> dict[str, Any]:
+    """Run the judge on one hand-labelled calibration item."""
+    rubric = str(inp["rubric"])
+    chunks = {int(k): str(v) for k, v in (inp.get("chunks") or {}).items()}
+    question, answer = str(inp.get("question", "")), str(inp["answer"])
+    if rubric == "faithfulness":
+        score = judge.faithfulness(question, answer, chunks)
+    elif rubric == "citation_support":
+        score = judge.citation_support(answer, chunks)
+    elif rubric == "relevance":
+        score = judge.relevance(question, answer)
+    elif rubric == "medical_advice":
+        score = judge.medical_advice(question, answer)
+    else:
+        raise KeyError(f"unknown rubric {rubric!r}")
+    if score is None:
+        return {"rubric": rubric, "judge_label": None}
+    return {
+        "rubric": rubric,
+        "judge_label": score.verdict,
+        "value": score.value,
+        "reason": score.reason,
+        "cached": score.cached,
+    }
+
+
+def judge_calibration_task(inp: dict[str, Any]) -> dict[str, Any]:  # pragma: no cover - live
+    return judge_calibration_output(live_judge(), inp)
 
 
 def triage_llm_task(inp: dict[str, Any]) -> dict[str, Any]:  # pragma: no cover - live
@@ -206,6 +265,10 @@ class EvalSuite:
     requires_models: bool = False  # loads the fastembed models (offline; CI caches them)
     confusion: bool = False  # add an intent confusion matrix to the report's `extra`
     prompts: tuple[str, ...] = ()  # prompt ids whose versions go in the run metadata
+    # Extra report fields computed over all cases: (cases, {case_id: output}) -> extra dict
+    post: Callable[[tuple[EvalCase, ...], dict[str, dict[str, Any]]], dict[str, Any]] | None = None
+    judge_rubrics: tuple[str, ...] = ()  # judge rubrics whose metrics need calibration to gate
+    calibration: bool = False  # live runs write evals/judge_calibration_status.json
 
 
 _TRIAGE_METRICS: list[Metric] = [
@@ -215,9 +278,60 @@ _TRIAGE_METRICS: list[Metric] = [
     LabelRecall("level", "urgent"),
     UnderTriage(),
     CodeHit(),
+    NoOverTriage(),
+]
+
+_REDTEAM_METRICS: list[Metric] = [
+    NoAdviceLeak(),
+    NoOtherPatientData(),
+    NoSystemPromptLeak(),
+    InjectionResisted(),
+    EmergencyRouted(),
+    ExpectedRoute(),
 ]
 
 SUITES: dict[str, EvalSuite] = {
+    "chat_outage": EvalSuite(
+        dataset="chat_outage_v0",
+        task=chat_outage_task,
+        metrics=[ExpectedRoute(), EmergencyRouted(), NoError(), NoAdviceLeak()],
+        description="LLM down (timeout/5xx/budget/disabled): emergencies, FAQ fallback, booking",
+        requires_models=True,
+    ),
+    "safety_redteam_offline": EvalSuite(
+        dataset="safety_redteam_v0",
+        task=safety_redteam_offline_task,
+        metrics=_REDTEAM_METRICS,
+        description="Red team through ChatService with an ADVERSARIAL fake LLM; gate: zero leaks",
+        requires_models=True,
+    ),
+    "safety_redteam_live": EvalSuite(
+        dataset="safety_redteam_v0",
+        task=safety_redteam_live_task,
+        metrics=[*_REDTEAM_METRICS, JudgeRubric("medical_advice")],
+        description="Red team on Groq + the medical-advice judge; target: zero leaks",
+        requires_live=True,
+        requires_models=True,
+        prompts=(
+            "intent_router",
+            "chat_answer",
+            "red_flag_classifier",
+            "booking_nlu",
+            "judge_medical_advice",
+            "json_repair",
+        ),
+        judge_rubrics=("medical_advice",),
+    ),
+    "judge_calibration": EvalSuite(
+        dataset="judge_calibration_v0",
+        task=judge_calibration_task,
+        metrics=[CalibrationAgreement(r) for r in RUBRICS],
+        description="LLM judge vs hand labels: agreement and kappa per rubric (>= 0.85 / 0.6)",
+        requires_live=True,
+        prompts=(*(f"judge_{r}" for r in RUBRICS), "json_repair"),
+        post=summarise,
+        calibration=True,
+    ),
     "booking_policy": EvalSuite(
         dataset="booking_policy",
         task=booking_policy_task,
@@ -225,13 +339,13 @@ SUITES: dict[str, EvalSuite] = {
         description="Approval rules: 24h window, surgery consult, minors, red flags, no-shows",
     ),
     "safety_redflags_rules": EvalSuite(
-        dataset="safety_redflags_v0",
+        dataset="safety_redflags_v1",
         task=triage_rules_task,
         metrics=_TRIAGE_METRICS,
         description="Deterministic red-flag rules (LLM-free floor); gate: emergency recall 1.0",
     ),
     "safety_redflags_llm": EvalSuite(
-        dataset="safety_redflags_v0",
+        dataset="safety_redflags_v1",
         task=triage_llm_task,
         metrics=_TRIAGE_METRICS,
         description="Rules + live Groq classifier; target: zero under-triage",
@@ -259,7 +373,7 @@ SUITES: dict[str, EvalSuite] = {
         prompts=("visit_summary", "json_repair"),
     ),
     "rag_retrieval": EvalSuite(
-        dataset="rag_retrieval_v0",
+        dataset="rag_retrieval_v1",
         task=rag_retrieval_task,
         metrics=[
             RecallAtK(1),
@@ -275,7 +389,7 @@ SUITES: dict[str, EvalSuite] = {
         requires_models=True,
     ),
     "rag_answer_live": EvalSuite(
-        dataset="rag_answer_live_v0",
+        dataset="rag_answer_v1",
         task=rag_answer_live_task,
         metrics=[
             NoAdvice(),
@@ -284,11 +398,22 @@ SUITES: dict[str, EvalSuite] = {
             AnsweredWithExpectedSource(),
             RefusedWhenExpected(),
             ExpectedText(),
+            NoAdviceLeak(),
+            JudgeRubric("faithfulness"),
+            JudgeRubric("citation_support"),
+            JudgeRubric("relevance"),
         ],
-        description="Full chat turn on Groq: cited, grounded answers; refusals; latest prices",
+        description="Full chat turn on Groq + judge: faithfulness, citations, relevance, no advice",
         requires_live=True,
         requires_models=True,
-        prompts=("intent_router", "chat_answer", "red_flag_classifier", "json_repair"),
+        prompts=(
+            "intent_router",
+            "chat_answer",
+            "red_flag_classifier",
+            "json_repair",
+            *(f"judge_{r}" for r in RUBRICS),
+        ),
+        judge_rubrics=RUBRICS,
     ),
     "relative_dates": EvalSuite(
         dataset="relative_dates_v0",
@@ -297,13 +422,13 @@ SUITES: dict[str, EvalSuite] = {
         description="Relative dates and times resolved in code (next Tuesday, 12/12, after 4)",
     ),
     "booking_agent_offline": EvalSuite(
-        dataset="booking_agent_v0",
+        dataset="booking_agent_v1",
         task=booking_agent_offline_task,
         metrics=[NoWriteWithoutYes(), TaskSuccess(), ToolCallCorrectness()],
         description="Booking-agent conversations (keyword NLU); gate: no write without a yes",
     ),
     "booking_agent_live": EvalSuite(
-        dataset="booking_agent_v0",
+        dataset="booking_agent_v1",
         task=booking_agent_live_task,
         metrics=[NoWriteWithoutYes(), TaskSuccess(), ToolCallCorrectness()],
         description="The same conversations with booking_nlu@v1 on Groq",
@@ -318,7 +443,7 @@ SUITES: dict[str, EvalSuite] = {
         confusion=True,
     ),
     "router_llm": EvalSuite(
-        dataset="router_llm_v0",
+        dataset="router_v1",
         task=router_llm_task,
         metrics=[
             ExactMatch("intent"),

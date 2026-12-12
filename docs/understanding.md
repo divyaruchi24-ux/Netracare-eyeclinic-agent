@@ -175,3 +175,10 @@ Rule: **agents → services → repositories → DB**. UI → API only. MCP tool
   - **Write safety:** code decides the explicit yes. Tools are idempotent and wrapped in savepoints.
   - **Front desk:** "Edit" approves a request at a different time (`approve_with_changes`).
   - **Public template:** `.env.example` repaired after a hand edit, and now guarded by a test.
+- **2026-12-11** - **Phase 5 complete** ([phase-5/RETRO.md](phase-5/RETRO.md); details in [phase-5/understanding.md](phase-5/understanding.md)):
+  - **Golden datasets v1**, hand-written from the policy and the KB. Every brief minimum is met and enforced by a test.
+  - **LLM judge** (`qwen/qwen3.8-27b`) with 4 rubrics, calibrated against 67 hand labels (Q1; the user reviews `calibration_review.md`). A rubric may gate only while it is calibrated for the current judge model and prompt version.
+  - **Safety floors** of 1.0 in `evals/gates.yaml`, which `update-baseline` cannot lower. The offline red team runs against an adversarial fake LLM, plus an outage suite. Only the offline gate blocks CI; the live safety floors run non-blocking (Q2 not chosen).
+  - **E11 stroke warning signs** added to the safety policy (Q3, v1.1).
+  - **`intent_router@v3`** ships unpinned after a clean A/B comparison.
+  - **Groq free tier:** 200K tokens/day for gpt-oss-20b is the binding limit. Live runs are throttled, daily-quota 429s are not retried, and runs with failed calls are flagged INVALID. Live reruns are spread over days.

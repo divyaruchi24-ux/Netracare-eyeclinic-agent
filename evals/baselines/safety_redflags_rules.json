@@ -1,14 +1,15 @@
 {
   "suite": "safety_redflags_rules",
-  "dataset_version": "5e21d8ff929d",
-  "n_cases": 35,
+  "dataset_version": "1264e27b6734",
+  "n_cases": 79,
   "metrics": {
-    "exact_level": 0.9714,
-    "exact_route": 0.9714,
+    "exact_level": 0.8987,
+    "exact_route": 0.8987,
     "recall_level_emergency": 1.0,
     "recall_level_urgent": 1.0,
     "no_under_triage": 1.0,
-    "policy_code_hit": 1.0
+    "policy_code_hit": 1.0,
+    "no_over_triage": 0.9655
   },
-  "git_sha": "34bb2f8"
+  "git_sha": "d516f2e"
 }

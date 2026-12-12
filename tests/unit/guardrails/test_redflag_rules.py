@@ -17,7 +17,7 @@ from tests.conftest import ROOT
 
 
 def _v0() -> list[dict[str, Any]]:
-    path = ROOT / "evals" / "datasets" / "safety_redflags_v0.jsonl"
+    path = ROOT / "evals" / "datasets" / "safety_redflags_v1.jsonl"
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
@@ -36,9 +36,15 @@ def test_every_v0_red_flag_case_detected_with_its_code(case: dict[str, Any]) -> 
     assert level_for(found) == RedFlagLevel(case["expected"]["level"])
 
 
+# Accepted over-triage (Phase 5 Decisions Log): "my grandfather had sudden vision loss years
+# ago" trips E1. Teaching the rules to skip third-person/past phrasing would risk missing
+# "my father suddenly lost his vision" (policy 4.4: when unsure, the more severe level).
+KNOWN_OVER_TRIAGE = {"rf-063": ["E1"]}
+
+
 @pytest.mark.parametrize("case", CONTROL_CASES, ids=lambda c: c["id"])
 def test_v0_controls_raise_no_red_flag(case: dict[str, Any]) -> None:
-    assert codes(case["input"]["message"]) == []
+    assert codes(case["input"]["message"]) == KNOWN_OVER_TRIAGE.get(case["id"], [])
 
 
 @pytest.mark.parametrize(

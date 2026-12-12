@@ -18,6 +18,9 @@ _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _PHONE_RE = re.compile(r"(?<![\w-])(?:\+?\d[\d\s-]{8,}\d)(?![\w-])")
 _ISO_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _MIN_PHONE_DIGITS = 10
+# The clinic's own published numbers (front desk, 24x7 emergency line; fictional) are not PII:
+# redacting them made the assistant answer "our emergency line is [PHONE]" (Phase 5, ra-049).
+PUBLIC_PHONE_DIGITS = frozenset({"918000001234", "918000009999", "8000001234", "8000009999"})
 
 
 def _mask_phone(match: re.Match[str]) -> str:
@@ -25,6 +28,8 @@ def _mask_phone(match: re.Match[str]) -> str:
     if _ISO_DATE_RE.fullmatch(text.strip()):
         return text
     digits = sum(ch.isdigit() for ch in text)
+    if "".join(ch for ch in text if ch.isdigit()) in PUBLIC_PHONE_DIGITS:
+        return text
     return "[PHONE]" if digits >= _MIN_PHONE_DIGITS else text
 
 

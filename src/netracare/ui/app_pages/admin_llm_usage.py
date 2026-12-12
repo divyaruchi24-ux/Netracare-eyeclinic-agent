@@ -44,6 +44,62 @@ with c2:
         [{"Feature": k, **v} for k, v in u["by_purpose"].items()], hide_index=True, width="stretch"
     )
 
+st.subheader("Quality in production")
+q = call(client.get, "/admin/ai-quality", days=days)
+if q:
+    qm = st.container(horizontal=True)
+    with qm:
+        st.metric("Conversations", q["conversations"], border=True)
+        st.metric(
+            "Cost / conversation",
+            f"${q['cost_per_conversation_mean']:.5f}",
+            f"p95 ${q['cost_per_conversation_p95']:.5f}",
+            delta_color="off",
+            border=True,
+        )
+        st.metric(
+            "Emergencies", q["emergencies"], f"{q['urgent']} urgent", delta_color="off", border=True
+        )
+        st.metric("Refusals", q["refusals"], border=True)
+        st.metric("Handoffs", q["handoffs"], border=True)
+    q1, q2 = st.columns(2)
+    with q1:
+        st.markdown("**LLM latency and errors by feature**")
+        st.dataframe(
+            [
+                {
+                    "Feature": k,
+                    "Calls": v["calls"],
+                    "p50 ms": v["p50_ms"],
+                    "p95 ms": v["p95_ms"],
+                    "Error rate": f"{v['error_rate']:.1%}",
+                }
+                for k, v in q["llm"].items()
+            ],
+            hide_index=True,
+            width="stretch",
+        )
+    with q2:
+        st.markdown("**Intent mix**")
+        if q["intents"]:
+            st.bar_chart({"turns": q["intents"]}, horizontal=True, x_label="Turns")
+        else:
+            st.caption("No chat traffic in this period.")
+    psi = "-" if q["drift_psi"] is None else f"{q['drift_psi']:.3f}"
+    st.markdown(
+        f"**Drift vs the golden router set:** PSI {psi} ({q['drift_status']})"
+        + (f"; few golden cases for: {', '.join(q['under_covered'])}" if q["under_covered"] else "")
+    )
+    with st.expander(f"KB gaps: refused clinic questions ({len(q['kb_gaps'])})"):
+        if q["kb_gaps"]:
+            st.dataframe(q["kb_gaps"], hide_index=True, width="stretch")
+        else:
+            st.caption("None in this period.")
+    st.caption(
+        f"Eval experiments and traces: Opik project `{q['opik_project']}` (evals in "
+        "`netracare-evals`). Questions are shown with phone numbers and emails masked."
+    )
+
 st.subheader("Recent calls")
 st.caption("Prompt and response text are never stored; only usage metadata.")
 st.dataframe(

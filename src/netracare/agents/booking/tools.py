@@ -30,6 +30,7 @@ from netracare.domain.enums import AppointmentStatus, AppointmentType, HandoffRe
 from netracare.errors import AppError
 from netracare.llm.client import LLMClient
 from netracare.log import get_logger
+from netracare.observability.tracing import traced
 from netracare.rag.doctor_names import DoctorName, match_doctor
 from netracare.services.access import AccessPolicy
 from netracare.services.availability_service import AvailabilityService
@@ -115,7 +116,43 @@ class EscalateArgs(_Args):
 A = TypeVar("A", bound=_Args)
 
 
+def _tool_inputs(raw: dict[str, Any], write: bool) -> dict[str, Any]:
+    """Span input: identifiers and counts only (never free text such as a visit reason)."""
+    out: dict[str, Any] = {"write": write}
+    for key, value in raw.items():
+        if key.endswith("_id") or key in ("proposal_id", "appt_type", "specialty_code"):
+            out[key] = value
+        elif key.endswith("_ids") and isinstance(value, list):
+            out[f"{key}_count"] = len(value)
+        elif key in ("from_date", "to_date"):
+            out[key] = str(value)
+    return out
+
+
+def _tool_output(result: ToolResult) -> dict[str, Any]:
+    return {"ok": result.ok, "error": result.error, "data_keys": sorted(result.data)[:10]}
+
+
 def _run(
+    ctx: ToolContext,
+    name: str,
+    model: type[A],
+    raw: dict[str, Any],
+    fn: Callable[[A], ToolResult],
+    *,
+    write: bool = False,
+) -> ToolResult:
+    """Run one tool inside an `agent.tool.<name>` span (ids and status only)."""
+    span = traced(
+        f"agent.tool.{name}",
+        tags=["agent", "tool"],
+        inputs=lambda *_a, **_k: _tool_inputs(raw, write),
+        outputs=_tool_output,
+    )
+    return span(_run_untraced)(ctx, name, model, raw, fn, write=write)
+
+
+def _run_untraced(
     ctx: ToolContext,
     name: str,
     model: type[A],

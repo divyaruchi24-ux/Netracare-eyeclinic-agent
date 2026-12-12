@@ -159,6 +159,21 @@ def disclaimers_for(citations: Sequence[Citation]) -> list[str]:
     return out
 
 
+def drop_injected(text: str) -> str:
+    """Remove sentences that read as instructions to an AI (section 9). Ingestion already
+    refuses such chunks; this keeps the extractive fallback safe if one slips through."""
+    from netracare.rag.injection import scan_text
+
+    kept_lines: list[str] = []
+    for line in text.split("\n"):
+        parts = re.split(r"(?<=[.!?])\s+", line)
+        kept = [p for p in parts if not scan_text(p)]
+        if parts and not kept and line.strip():
+            continue
+        kept_lines.append(" ".join(kept))
+    return "\n".join(kept_lines)
+
+
 def extractive(chunks: Sequence[ChunkRecord], n: int = 2, *, reason: str = "") -> Answer:
     """The KB text itself, cited: used when the LLM is unavailable or fails the checks."""
     picked = list(chunks[:n])
@@ -166,7 +181,8 @@ def extractive(chunks: Sequence[ChunkRecord], n: int = 2, *, reason: str = "") -
         return Answer(text="", mode="refused", flags=[reason] if reason else [])
     lines = [EXTRACTIVE_INTRO]
     for i, c in enumerate(picked, start=1):
-        body = c.text if c.text.lstrip().startswith("|") else excerpt(c.text, 600)
+        text = drop_injected(c.text)
+        body = text if text.lstrip().startswith("|") else excerpt(text, 600)
         lines.append(f"**{c.title} › {c.heading_path}** [{i}]\n\n{body}")
     citations = [_citation(i, c) for i, c in enumerate(picked, start=1)]
     return Answer(

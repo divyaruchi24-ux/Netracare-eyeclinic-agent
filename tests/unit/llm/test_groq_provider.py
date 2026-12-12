@@ -91,6 +91,27 @@ def test_json_schema_fallback_to_json_object() -> None:
     assert out.text == '{"a": 1}'
 
 
+def test_json_validate_failed_falls_back_to_json_object() -> None:
+    err = _status_error(
+        groq.BadRequestError, 400, "Failed to generate JSON. code: json_validate_failed"
+    )
+    stub = StubClient([err, _completion()])
+    out = GroqProvider("k", client=stub).complete(REQ)
+    assert stub.calls[1]["response_format"] == {"type": "json_object"}
+    assert out.text == '{"a": 1}'
+
+
+def test_qwen_reasoning_effort_passed_only_when_supported() -> None:
+    for effort, sent in (("none", True), ("default", True), ("low", False), (None, False)):
+        stub = StubClient([_completion("hi")])
+        req = LLMRequest(
+            model="qwen/qwen3.8-27b", messages=[ChatMessage("user", "u")], reasoning_effort=effort
+        )
+        GroqProvider("k", client=stub).complete(req)
+        assert ("reasoning_effort" in stub.calls[0]) is sent
+        assert "include_reasoning" not in stub.calls[0]
+
+
 def test_fallback_failure_is_mapped() -> None:
     err = _status_error(groq.BadRequestError, 400, "json_schema unsupported")
     stub = StubClient([err, _status_error(groq.InternalServerError, 500)])
@@ -122,6 +143,20 @@ def test_error_mapping(
     with pytest.raises(expected) as info:
         GroqProvider("k", client=StubClient([exc])).complete(REQ)
     assert getattr(info.value, "retry_after", None) == retry_after
+
+
+def test_daily_quota_429_is_not_retryable() -> None:
+    from netracare.llm.types import QuotaExhausted
+
+    msg = "Rate limit reached for model `openai/gpt-oss-20b` on requests per day (RPD)"
+    stub = StubClient([_status_error(groq.RateLimitError, 429, msg)])
+    with pytest.raises(QuotaExhausted) as info:
+        GroqProvider("k", client=stub).complete(REQ)
+    assert isinstance(info.value, LLMUnavailable) and not info.value.retryable
+    minute = _status_error(groq.RateLimitError, 429, "on tokens per minute (TPM)")
+    with pytest.raises(LLMUnavailable) as info2:
+        GroqProvider("k", client=StubClient([minute])).complete(REQ)
+    assert info2.value.retryable
 
 
 def test_bad_retry_after_header_ignored() -> None:

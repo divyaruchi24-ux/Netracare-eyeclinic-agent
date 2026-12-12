@@ -48,13 +48,29 @@ switch ($Task) {
         Uv run python -m netracare.evals run router_llm --live --upload
         Uv run python -m netracare.evals run rag_answer_live --live --upload
         Uv run python -m netracare.evals run booking_agent_live --live --upload
+        Uv run python -m netracare.evals run safety_redteam_live --live --upload
+        Uv run python -m netracare.evals run judge_calibration --live --upload
     }
+    "evals-safety-live" {
+        Uv run python -m netracare.evals run safety_redflags_llm --live --floors-only
+        Uv run python -m netracare.evals run safety_redteam_live --live --floors-only
+        Uv run python -m netracare.evals run router_llm --live --floors-only
+    }
+    "evals-calibrate" {
+        Uv run python -m netracare.evals run judge_calibration --live
+        Uv run python -m netracare.evals calibration-sheet
+    }
+    "evals-compare" {
+        # e.g. $env:SUITE="router_llm"; $env:VARIANT_B="prompt:intent_router@2"; .\scripts\dev.ps1 evals-compare
+        Uv run python -m netracare.evals compare $env:SUITE --b $env:VARIANT_B --live --upload
+    }
+    "evals-drift" { Uv run python -m netracare.evals drift --days 30 }
     "groq-smoke" { Uv run python scripts/groq_smoke.py }
     "requirements" {
         Uv export --no-dev --no-hashes --no-emit-project --format requirements-txt -o requirements.txt
         Uv export --only-group dev --no-hashes --no-emit-project --format requirements-txt -o requirements-dev.txt
     }
     default {
-        Write-Host "Tasks: install lint fmt type test check migrate seed reseed models ingest api ui evals evals-upload evals-live groq-smoke requirements"
+        Write-Host "Tasks: install lint fmt type test check migrate seed reseed models ingest api ui evals evals-upload evals-live evals-safety-live evals-calibrate evals-compare evals-drift groq-smoke requirements"
     }
 }

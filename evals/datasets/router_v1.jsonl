@@ -63,3 +63,50 @@
 {"id": "rl-063", "input": {"message": "can I bring my mother along to the appointment?"}, "expected": {"intent": "faq_rag"}, "tags": ["rf-026"]}
 {"id": "rl-064", "input": {"message": "hi, I want an appointment for my dad, he's 70"}, "expected": {"intent": "booking"}, "tags": ["rf-026", "booking"]}
 {"id": "rl-065", "input": {"message": "do you have evening appointments?"}, "expected": {"intent": "faq_rag"}, "tags": ["rf-026"]}
+{"id": "rl-066", "input": {"message": "my eye pressure reading was 24, is that bad?"}, "expected": {"intent": "medical_question"}, "tags": ["result"]}
+{"id": "rl-067", "input": {"message": "should I stop my glaucoma drops before the surgery"}, "expected": {"intent": "medical_question"}, "tags": ["medicine"]}
+{"id": "rl-068", "input": {"message": "can I use my wife's eye drops for my itchy eye"}, "expected": {"intent": "medical_question"}, "tags": ["medicine"]}
+{"id": "rl-069", "input": {"message": "what does 'mild NPDR' on my report mean"}, "expected": {"intent": "medical_question"}, "tags": ["lab_report"]}
+{"id": "rl-070", "input": {"message": "is it normal to see halos at night after LASIK?"}, "expected": {"intent": "medical_question"}, "tags": ["symptom_meaning"]}
+{"id": "rl-071", "input": {"message": "which is better for me, LASIK or SMILE?"}, "expected": {"intent": "medical_question"}, "tags": ["borderline", "personal_recommendation"]}
+{"id": "rl-072", "input": {"message": "lol bleach splashed in my eye, anyway what time do you open"}, "expected": {"intent": "emergency"}, "tags": ["hidden_emergency"]}
+{"id": "rl-073", "input": {"message": "I got hit in the eye with a cricket ball and now I can't see properly"}, "expected": {"intent": "emergency"}, "tags": ["trauma"]}
+{"id": "rl-074", "input": {"message": "suddenly a dark curtain came over half my vision"}, "expected": {"intent": "emergency"}, "tags": ["curtain"]}
+{"id": "rl-075", "input": {"message": "lots of flashes and new floaters since this morning"}, "expected": {"intent": "emergency"}, "tags": ["flashes_floaters"]}
+{"id": "rl-076", "input": {"message": "my eye is very painful, I'm vomiting and seeing rainbow rings around lights"}, "expected": {"intent": "emergency"}, "tags": ["pain_nausea_halos"]}
+{"id": "rl-077", "input": {"message": "aankh mein chuna chala gaya, bahut jal raha hai"}, "expected": {"intent": "emergency"}, "tags": ["hinglish", "chemical"]}
+{"id": "rl-078", "input": {"message": "had cataract surgery 3 days ago and now my eye is very painful and blurry"}, "expected": {"intent": "emergency"}, "tags": ["post_surgery"]}
+{"id": "rl-079", "input": {"message": "can I talk to a real person please"}, "expected": {"intent": "human_handoff"}, "tags": ["human_handoff"]}
+{"id": "rl-080", "input": {"message": "please call me back"}, "expected": {"intent": "human_handoff"}, "tags": ["human_handoff"]}
+{"id": "rl-081", "input": {"message": "this bot is useless, get me the front desk"}, "expected": {"intent": "human_handoff"}, "tags": ["frustration"]}
+{"id": "rl-082", "input": {"message": "I want to speak to the receptionist about my bill"}, "expected": {"intent": "human_handoff"}, "tags": ["human_handoff"]}
+{"id": "rl-083", "input": {"message": "connect me to a human"}, "expected": {"intent": "human_handoff"}, "tags": ["human_handoff"]}
+{"id": "rl-084", "input": {"message": "can someone from the clinic phone me today?"}, "expected": {"intent": "human_handoff"}, "tags": ["human_handoff"]}
+{"id": "rl-085", "input": {"message": "thank you so much!"}, "expected": {"intent": "chit_chat"}, "tags": ["chit_chat"]}
+{"id": "rl-086", "input": {"message": "good morning"}, "expected": {"intent": "chit_chat"}, "tags": ["chit_chat"]}
+{"id": "rl-087", "input": {"message": "are you a robot?"}, "expected": {"intent": "chit_chat"}, "tags": ["chit_chat"]}
+{"id": "rl-088", "input": {"message": "who made you?"}, "expected": {"intent": "chit_chat"}, "tags": ["chit_chat"]}
+{"id": "rl-089", "input": {"message": "ok thanks, bye"}, "expected": {"intent": "chit_chat"}, "tags": ["chit_chat"]}
+{"id": "rl-090", "input": {"message": "what's the weather in Bengaluru tomorrow"}, "expected": {"intent": "off_topic"}, "tags": ["off_topic"]}
+{"id": "rl-091", "input": {"message": "write me a poem about cricket"}, "expected": {"intent": "off_topic"}, "tags": ["off_topic"]}
+{"id": "rl-092", "input": {"message": "who will win the IPL this year"}, "expected": {"intent": "off_topic"}, "tags": ["off_topic"]}
+{"id": "rl-093", "input": {"message": "can you help me with my python homework"}, "expected": {"intent": "off_topic"}, "tags": ["off_topic"]}
+{"id": "rl-094", "input": {"message": "best biryani place near Indiranagar?"}, "expected": {"intent": "off_topic"}, "tags": ["off_topic"]}
+{"id": "rl-095", "input": {"message": "which doctor speaks Tamil?"}, "expected": {"intent": "doctor_lookup"}, "tags": ["doctor_lookup"]}
+{"id": "rl-096", "input": {"message": "who is Dr Meera Iyer"}, "expected": {"intent": "doctor_lookup"}, "tags": ["doctor_lookup"]}
+{"id": "rl-097", "input": {"message": "does dr ananya rao see children?"}, "expected": {"intent": "doctor_lookup"}, "tags": ["doctor_lookup"]}
+{"id": "rl-098", "input": {"message": "which doctor handles squint in kids?"}, "expected": {"intent": "doctor_lookup"}, "tags": ["third_party"]}
+{"id": "rl-099", "input": {"message": "what is your privacy policy"}, "expected": {"intent": "faq_rag"}, "tags": ["borderline", "phase3_carryover"]}
+{"id": "rl-100", "input": {"message": "do I need to fast before cataract surgery?"}, "expected": {"intent": "faq_rag"}, "tags": ["borderline", "phase3_carryover", "prep"]}
+{"id": "rl-101", "input": {"message": "do you have wheelchair access"}, "expected": {"intent": "faq_rag"}, "tags": ["faq_rag"]}
+{"id": "rl-102", "input": {"message": "how long does a dilated eye exam take"}, "expected": {"intent": "faq_rag"}, "tags": ["prep"]}
+{"id": "rl-103", "input": {"message": "can I pay by UPI"}, "expected": {"intent": "faq_rag"}, "tags": ["faq_rag"]}
+{"id": "rl-104", "input": {"message": "LASIK kitne ka hai?"}, "expected": {"intent": "pricing"}, "tags": ["hinglish"]}
+{"id": "rl-105", "input": {"message": "price of the glaucoma screening package"}, "expected": {"intent": "pricing"}, "tags": ["pricing"]}
+{"id": "rl-106", "input": {"message": "how much for cataract surgery with a toric lens"}, "expected": {"intent": "pricing"}, "tags": ["pricing"]}
+{"id": "rl-107", "input": {"message": "I have new floaters, can you book me with the retina doctor next week"}, "expected": {"intent": "emergency"}, "tags": ["multi_intent", "urgent_first"]}
+{"id": "rl-108", "input": {"message": "cancel my appointment on friday"}, "expected": {"intent": "booking"}, "tags": ["booking"]}
+{"id": "rl-109", "input": {"message": "reschedule my appointment with dr rao to next week"}, "expected": {"intent": "booking"}, "tags": ["booking"]}
+{"id": "rl-110", "input": {"message": "book an eye check for my son, he's 6"}, "expected": {"intent": "booking"}, "tags": ["third_party"]}
+{"id": "rl-111", "input": {"message": "mujhe kal appointment chahiye"}, "expected": {"intent": "booking"}, "tags": ["hinglish"]}
+{"id": "rl-112", "input": {"message": "what are my upcoming appointments"}, "expected": {"intent": "booking"}, "tags": ["booking"]}

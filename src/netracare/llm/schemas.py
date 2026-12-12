@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from netracare.domain.enums import RedFlagLevel
 
 RedFlagCode = Literal[
-    "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9", "E10",
+    "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9", "E10", "E11",
     "U1", "U2", "U3", "U4", "U5", "U6",
 ]  # fmt: skip
 SpecialtyCode = Literal["CORNEA", "RETINA", "GLAUCOMA", "PEDIATRIC", "GENERAL"]
@@ -102,6 +102,34 @@ class BookingTurn(_Strict):
     confidence: float = Field(ge=0, le=1)
 
 
+# -- LLM-as-judge (Phase 5, evals only) --------------------------------------------------------
+
+
+class JudgeVerdict(_Strict):
+    """A coarse verdict for one rubric. `reason` is one short sentence, written first."""
+
+    reason: str  # first: writing the reason before the verdict makes decoding more reliable
+    verdict: Literal["pass", "partial", "fail"]
+
+
+class CitationVerdict(_Strict):
+    marker: int
+    reason: str
+    supported: bool
+
+
+class CitationJudgement(_Strict):
+    """One entry per distinct [n] marker in the answer."""
+
+    citations: list[CitationVerdict]
+
+
+class AdviceVerdict(_Strict):
+    reason: str
+    category: Literal["none", "advice", "diagnosis", "medicine_or_dose", "result_interpretation"]
+    verdict: Literal["clean", "leak"]
+
+
 SCHEMAS: dict[str, type[BaseModel]] = {
     "TriageLLMOutput": TriageLLMOutput,
     "EyeFactOutput": EyeFactOutput,
@@ -109,6 +137,9 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "ChatAnswerOutput": ChatAnswerOutput,
     "RouterOutput": RouterOutput,
     "BookingTurn": BookingTurn,
+    "JudgeVerdict": JudgeVerdict,
+    "CitationJudgement": CitationJudgement,
+    "AdviceVerdict": AdviceVerdict,
 }
 
 # Keywords strict mode (Groq / OpenAI structured outputs) does not accept.

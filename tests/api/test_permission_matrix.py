@@ -85,6 +85,7 @@ ROUTES: dict[tuple[str, str], frozenset[str] | str] = {
     ("POST", "/appointments/{appointment_id}/visit-summary/approve"): frozenset({D}),
     ("POST", "/appointments/{appointment_id}/visit-summary/discard"): frozenset({D}),
     ("GET", "/admin/llm-usage"): ADMIN_ONLY,
+    ("GET", "/admin/ai-quality"): ADMIN_ONLY,
     # Phase 3: chat is public (ownership is enforced per session -> 404 for anyone else),
     # KB citations are public clinic information, handoffs are staff, KB admin is admin.
     ("POST", "/chat/sessions"): PUBLIC,

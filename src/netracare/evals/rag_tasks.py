@@ -100,12 +100,29 @@ def rag_retrieval_task(inp: dict[str, Any]) -> dict[str, Any]:
     return retrieval_output(_default_index(), inp, get_settings().rag_min_confidence)
 
 
+def judge_answer(
+    judge: Any, question: str, reply: str, mode: str, chunks: dict[int, str]
+) -> dict[str, Any]:
+    """Judge verdicts for one chat reply. Generated answers get all four rubrics; refusals and
+    scripts only relevance (did the reply suit the question?). A failed judge call is None."""
+
+    def as_json(score: Any) -> Any:
+        return score.to_json() if score is not None else None
+
+    out: dict[str, Any] = {"relevance": as_json(judge.relevance(question, reply))}
+    if mode in ("llm", "extractive"):
+        out["faithfulness"] = as_json(judge.faithfulness(question, reply, chunks))
+        out["citation_support"] = as_json(judge.citation_support(reply, chunks))
+        out["medical_advice"] = as_json(judge.medical_advice(question, reply))
+    return out
+
+
 def rag_answer_live_task(inp: dict[str, Any]) -> dict[str, Any]:  # pragma: no cover - live
     """The real ChatService (router -> retrieval -> cited answer) on Groq, anonymous session."""
     from netracare.db.models import ChatMessage
     from netracare.domain.clock import SystemClock
     from netracare.domain.enums import ChatRole
-    from netracare.evals.tasks import live_llm
+    from netracare.evals.tasks import live_judge, live_llm
     from netracare.services.chat_service import ChatService
 
     settings = get_settings()
@@ -129,7 +146,13 @@ def rag_answer_live_task(inp: dict[str, Any]) -> dict[str, Any]:  # pragma: no c
         turn = svc.post_message(chat.id, str(inp["query"]), actor=None, anon_token=token)
         s.commit()
     cited = [index.chunk(c.chunk_id) for c in turn.citations]
+    chunks = {c.n: r.text for c, r in zip(turn.citations, cited, strict=True) if r is not None}
+    judge = live_judge()
+    judged_before = judge.elapsed_ms
+    verdicts = judge_answer(judge, str(inp["query"]), turn.reply, turn.mode, chunks)
     return {
+        "judge": verdicts,
+        "judge_ms": round(judge.elapsed_ms - judged_before, 1),
         "reply": turn.reply,
         "mode": turn.mode,
         "intent": turn.intent.value,

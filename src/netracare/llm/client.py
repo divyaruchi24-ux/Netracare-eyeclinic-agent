@@ -116,18 +116,45 @@ class LLMClient:
         self.pricing = pricing
         self.session_factory = session_factory
         self._sleep = sleep
+        for prompt_id, pinned in settings.pins.items():  # fail at startup, not mid-request
+            registry.get(prompt_id, pinned)
+
+    def with_overrides(self, **settings_update: Any) -> LLMClient:
+        """A client with some settings replaced (e.g. `prompt_pins`, `groq_model_fast`), for
+        A/B eval runs. The original client is not modified."""
+        return LLMClient(
+            settings=self.settings.model_copy(update=settings_update),
+            clock=self.clock,
+            provider=self.provider,
+            registry=self.registry,
+            pricing=self.pricing,
+            session_factory=self.session_factory,
+            sleep=self._sleep,
+        )
 
     @property
     def available(self) -> bool:
         return self.settings.llm_enabled and not isinstance(self.provider, DisabledProvider)
 
+    def resolve(self, prompt_id: str, version: int | None = None) -> LoadedPrompt:
+        """An explicit version, else the pinned one (PROMPT_PINS), else the latest."""
+        return self.registry.get(prompt_id, version or self.settings.pins.get(prompt_id))
+
     def model_for(self, prompt: LoadedPrompt) -> str:
         s = self.settings
+        if prompt.spec.tier == "judge":
+            return s.judge_model
         return s.groq_model_fast if prompt.spec.tier == "fast" else s.groq_model_reasoning
 
     def _timeout_for(self, prompt: LoadedPrompt) -> float:
         s = self.settings
         return s.llm_timeout_fast_s if prompt.spec.tier == "fast" else s.llm_timeout_reasoning_s
+
+    def _effort_and_tokens(self, prompt: LoadedPrompt) -> tuple[str | None, int]:
+        if prompt.spec.tier == "judge":
+            effort = self.settings.judge_reasoning_effort or None
+            return effort, self.settings.judge_max_tokens
+        return prompt.spec.reasoning_effort, prompt.spec.max_tokens
 
     # ------------------------------------------------------------------ public API
 
@@ -144,7 +171,7 @@ class LLMClient:
     ) -> LLMResult[Any]:
         """Run one prompt. Returns `LLMResult.value` as a validated `schema` instance (or the
         prompt's registered `output_schema`), else the raw text. Raises `LLMError`s."""
-        prompt = self.registry.get(prompt_id, version)
+        prompt = self.resolve(prompt_id, version)
         model = self.model_for(prompt)
         if schema is None and prompt.spec.output_schema:
             schema = SCHEMAS[prompt.spec.output_schema]  # type: ignore[assignment]
@@ -162,7 +189,7 @@ class LLMClient:
             f"llm.{purpose}", model=model, prompt=prompt.ref, purpose=purpose, input=span_input
         ) as span:
             try:
-                self._check_budget(model, input_chars, prompt.spec.max_tokens)
+                self._check_budget(model, input_chars, self._effort_and_tokens(prompt)[1])
                 value = self._run(prompt, model, messages, schema, usage, names)
             except LLMError as exc:
                 latency = int((time.perf_counter() - started) * 1000)
@@ -290,12 +317,13 @@ class LLMClient:
         names: list[str],
     ) -> Any:
         json_schema = strict_json_schema(schema) if schema else None
+        effort, max_tokens = self._effort_and_tokens(prompt)
         request = LLMRequest(
             model=model,
             messages=messages,
             temperature=prompt.spec.temperature,
-            max_tokens=prompt.spec.max_tokens,
-            reasoning_effort=prompt.spec.reasoning_effort,
+            max_tokens=max_tokens,
+            reasoning_effort=effort,
             json_schema=json_schema,
             schema_name=schema.__name__ if schema else None,
             timeout_s=self._timeout_for(prompt),

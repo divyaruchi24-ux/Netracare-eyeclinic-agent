@@ -34,7 +34,7 @@ class PromptSpec(BaseModel):
 
     id: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
     version: int = Field(ge=1)
-    tier: Literal["fast", "reasoning"]
+    tier: Literal["fast", "reasoning", "judge"]
     temperature: float = Field(default=0.0, ge=0, le=2)
     max_tokens: int = Field(default=512, ge=16, le=8192)
     reasoning_effort: Literal["low", "medium", "high"] | None = None
