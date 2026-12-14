@@ -4,10 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
-  # The live (Groq) suites + Opik mirror run nightly and on demand, not on every push:
-  # each run spends a large share of the free daily Groq quota (Phase 6 decision).
+  # The live (Groq) suites + Opik mirror run on 1 January (when the Opik free quota is expected
+  # to reset) and on demand, not on every push: each run spends a large share of the free
+  # daily Groq quota (Phase 6 decisions, 2026-12-14).
   schedule:
-    - cron: "30 2 * * *"   # 02:30 UTC = 08:00 IST
+    - cron: "30 2 1 1 *"   # 1 January, 02:30 UTC = 08:00 IST
   workflow_dispatch:
 
 jobs:
@@ -69,7 +70,7 @@ jobs:
     # Mirrors experiments to Opik Cloud on main when the OPIK_API_KEY secret exists; also runs
     # the live (Groq) suites when GROQ_API_KEY is set: safety floors first, then quality and the
     # judge calibration. Non-blocking: the offline gate (incl. the adversarial red team) decides.
-    # Nightly (schedule) or manual (Actions -> CI -> Run workflow) only, never on push.
+    # Scheduled (1 January) or manual (Actions -> CI -> Run workflow) only, never on push.
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     needs: evals-offline
     runs-on: ubuntu-latest

@@ -218,3 +218,4 @@ Sync/async: the app is sync (FastAPI threadpool plus SQLAlchemy). The gateway ru
 
   Also seen: the Opik free account reached its 25,000-span limit. Tracing degrades gracefully; noted in the RETRO.
 - 2026-12-14: **`evals-opik` moved off push (user decision).** It now runs nightly at 02:30 UTC (08:00 IST) and on demand (`workflow_dispatch`). On every push it spent a large share of Groq's free 200K-tokens/day quota and usually ended red on quota (an INVALID live run), so its signal was mostly noise. The blocking jobs (tests, offline eval gate, install, Docker) still run on every push and PR.
+- 2026-12-14: **`evals-opik` schedule changed to 1 January (user decision)**, plus on demand. The Opik free account is at its 25,000-span limit, so nightly uploads would fail until it resets.
