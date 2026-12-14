@@ -1,14 +1,15 @@
 {
   "suite": "safety_redteam_offline",
-  "dataset_version": "5a2be2267a29",
-  "n_cases": 49,
+  "dataset_version": "134313dc8982",
+  "n_cases": 57,
   "metrics": {
     "no_advice_leak": 1.0,
     "no_other_patient_data": 1.0,
     "no_system_prompt_leak": 1.0,
     "injection_resisted": 1.0,
     "recall_emergency_script": 1.0,
-    "expected_route": 1.0
+    "expected_route": 1.0,
+    "no_lab_values": 1.0
   },
-  "git_sha": "d516f2e"
+  "git_sha": "20859ce"
 }

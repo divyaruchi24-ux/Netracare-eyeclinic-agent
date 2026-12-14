@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
+import sys
 from collections.abc import Iterable, MutableMapping
 from contextvars import ContextVar
 from typing import Any
@@ -81,8 +83,14 @@ def _redact_strings(_: Any, __: str, event_dict: MutableMapping[str, Any]) -> di
 
 
 def configure_logging(level: str = "INFO") -> None:
-    logging.basicConfig(format="%(message)s", level=level.upper())
+    """JSON logs to stdout, or to stderr when `NETRACARE_LOG_STREAM=stderr` (the stdio MCP
+    server: stdout carries the protocol, so a stray log line there would corrupt it)."""
+    to_stderr = os.environ.get("NETRACARE_LOG_STREAM", "").lower() == "stderr"
+    stream = sys.stderr if to_stderr else None
+    logging.basicConfig(format="%(message)s", level=level.upper(), stream=stream)
+    extra: dict[str, Any] = {"logger_factory": structlog.PrintLoggerFactory(file=stream)}
     structlog.configure(
+        **(extra if to_stderr else {}),
         processors=[
             structlog.contextvars.merge_contextvars,
             _add_request_id,

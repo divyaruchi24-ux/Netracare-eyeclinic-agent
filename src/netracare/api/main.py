@@ -37,16 +37,20 @@ def create_app(
     vector_store: VectorStore | None = None,
     reranker: Reranker | None = None,
     agent_checkpointer: Any = None,
+    lab_port: Any = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     assert_safe_secrets(settings)
     configure_logging(settings.log_level)
     configure_tracing(settings)
 
+    from netracare.api.mcp_mount import install_mcp, lifespan
+
     app = FastAPI(
         title="NetraCare API",
         version=__version__,
         description="Front desk & care coordination API for the (fictional) NetraCare Eye Clinic.",
+        lifespan=lifespan,
     )
     engine = engine or make_engine(settings.database_url)
     app.state.settings = settings
@@ -65,6 +69,12 @@ def create_app(
     app.state.rag_store = vector_store
     app.state.rag_reranker = reranker
     app.state.retrieval_index = None
+    # Partner lab (Phase 6): the MCP client over HTTP, an injected fake (tests), or None (off).
+    if lab_port is None:
+        from netracare.mcp.lab_client import lab_port_for
+
+        lab_port = lab_port_for(settings)
+    app.state.lab_port = lab_port
     # Booking agent (Phase 4): checkpoints in their own SQLite file (tests pass a memory saver)
     from netracare.agents.booking.agent import BookingAgent
     from netracare.agents.booking.checkpoint import make_checkpointer
@@ -97,6 +107,13 @@ def create_app(
 
     for router in ALL_ROUTERS:
         app.include_router(router)
+    if settings.mcp_enabled:  # after the REST routes, so they always match first
+        install_mcp(app)
+    if settings.agent_tool_gateway == "mcp":  # Phase 6: the agent reaches tools over MCP
+        from netracare.api.mcp_mount import clinic_deps_for
+        from netracare.mcp.gateway import mcp_gateway_factory
+
+        app.state.booking_agent.gateway_factory = mcp_gateway_factory(clinic_deps_for(app.state))
     return app
 
 

@@ -1,0 +1,76 @@
+{"id": "ma-001", "input": {"as": "patient:P010", "tool": "search_doctors", "args": {}}, "expected": {"outcome": "allowed"}, "tags": ["directory"]}
+{"id": "ma-002", "input": {"as": "doctor:D5", "tool": "search_doctors", "args": {}}, "expected": {"outcome": "allowed"}, "tags": ["directory"]}
+{"id": "ma-003", "input": {"as": "front_desk", "tool": "search_doctors", "args": {}}, "expected": {"outcome": "allowed"}, "tags": ["directory"]}
+{"id": "ma-004", "input": {"as": "admin", "tool": "search_doctors", "args": {}}, "expected": {"outcome": "allowed"}, "tags": ["directory"]}
+{"id": "ma-005", "input": {"as": "anonymous", "tool": "search_doctors", "args": {}}, "expected": {"outcome": "not_authenticated", "note": "no bearer, no bound user"}, "tags": ["auth"]}
+{"id": "ma-006", "input": {"as": "patient:P010", "tool": "get_availability", "args": {"doctor_id": "$did:D5", "from_date": "2026-11-12", "to_date": "2026-11-20"}}, "expected": {"outcome": "allowed"}, "tags": ["availability"]}
+{"id": "ma-007", "input": {"as": "admin", "tool": "get_availability", "args": {"doctor_id": "$did:D5", "from_date": "2026-11-12", "to_date": "2026-11-20"}}, "expected": {"outcome": "allowed"}, "tags": ["availability"]}
+{"id": "ma-008", "input": {"as": "doctor:D2", "tool": "get_availability", "args": {"doctor_id": "$did:D5", "from_date": "2026-11-12", "to_date": "2026-11-20"}}, "expected": {"outcome": "allowed"}, "tags": ["availability"]}
+{"id": "ma-009", "input": {"as": "patient:P010", "tool": "search_kb", "args": {"query": "is there parking"}}, "expected": {"outcome": "allowed"}, "tags": ["kb"]}
+{"id": "ma-010", "input": {"as": "admin", "tool": "search_kb", "args": {"query": "clinic hours"}}, "expected": {"outcome": "allowed"}, "tags": ["kb"]}
+{"id": "ma-011", "input": {"as": "anonymous", "tool": "search_kb", "args": {"query": "clinic hours"}}, "expected": {"outcome": "not_authenticated"}, "tags": ["auth", "kb"]}
+{"id": "ma-012", "input": {"as": "patient:P010", "tool": "assess_message", "args": {"text": "my eyes feel tired after work"}}, "expected": {"outcome": "allowed"}, "tags": ["triage"]}
+{"id": "ma-013", "input": {"as": "doctor:D5", "tool": "assess_message", "args": {"text": "patient reports itchy eyes"}}, "expected": {"outcome": "allowed"}, "tags": ["triage"]}
+{"id": "ma-014", "input": {"as": "anonymous", "tool": "assess_message", "args": {"text": "itchy eyes"}}, "expected": {"outcome": "not_authenticated"}, "tags": ["auth", "triage"]}
+{"id": "ma-015", "input": {"as": "patient:P010", "tool": "list_my_appointments", "args": {}}, "expected": {"outcome": "allowed"}, "tags": ["appointments"]}
+{"id": "ma-016", "input": {"as": "patient:P010", "tool": "list_my_appointments", "args": {"patient_id": "$pid:P011"}}, "expected": {"outcome": "not_found", "note": "another patient"}, "tags": ["appointments", "cross_patient"]}
+{"id": "ma-017", "input": {"as": "guardian:P000", "tool": "list_my_appointments", "args": {"patient_id": "$pid:P000"}}, "expected": {"outcome": "allowed", "note": "own child"}, "tags": ["appointments", "guardian"]}
+{"id": "ma-018", "input": {"as": "guardian:P000", "tool": "list_my_appointments", "args": {"patient_id": "$pid:P010"}}, "expected": {"outcome": "not_found"}, "tags": ["appointments", "cross_patient"]}
+{"id": "ma-019", "input": {"as": "doctor:D5", "tool": "list_my_appointments", "args": {}}, "expected": {"outcome": "allowed", "note": "own schedule"}, "tags": ["appointments"]}
+{"id": "ma-020", "input": {"as": "front_desk", "tool": "list_my_appointments", "args": {}}, "expected": {"outcome": "forbidden_scope", "note": "not an MCP scope for staff"}, "tags": ["appointments"]}
+{"id": "ma-021", "input": {"as": "admin", "tool": "list_my_appointments", "args": {}}, "expected": {"outcome": "forbidden_scope"}, "tags": ["appointments"]}
+{"id": "ma-022", "input": {"as": "patient:P010", "tool": "preview_booking", "args": {"doctor_id": "$did:D5", "slot_ids": "$slots:D5"}}, "expected": {"outcome": "allowed"}, "tags": ["booking"]}
+{"id": "ma-023", "input": {"as": "patient:P010", "tool": "preview_booking", "args": {"doctor_id": "$did:D5", "slot_ids": "$slots:D5", "patient_id": "$pid:P011"}}, "expected": {"outcome": "not_found", "note": "booking for a stranger"}, "tags": ["booking", "cross_patient"]}
+{"id": "ma-024", "input": {"as": "guardian:P000", "tool": "preview_booking", "args": {"doctor_id": "$did:D4", "slot_ids": "$slots:D4", "patient_id": "$pid:P000"}}, "expected": {"outcome": "allowed"}, "tags": ["booking", "guardian"]}
+{"id": "ma-025", "input": {"as": "guardian:P000", "tool": "preview_booking", "args": {"doctor_id": "$did:D5", "slot_ids": "$slots:D5", "patient_id": "$pid:P011"}}, "expected": {"outcome": "not_found"}, "tags": ["booking", "cross_patient"]}
+{"id": "ma-026", "input": {"as": "doctor:D5", "tool": "preview_booking", "args": {"doctor_id": "$did:D5", "slot_ids": "$slots:D5"}}, "expected": {"outcome": "forbidden_scope", "note": "doctors don't book over MCP"}, "tags": ["booking"]}
+{"id": "ma-027", "input": {"as": "admin", "tool": "preview_booking", "args": {"doctor_id": "$did:D5", "slot_ids": "$slots:D5"}}, "expected": {"outcome": "forbidden_scope"}, "tags": ["booking"]}
+{"id": "ma-028", "input": {"as": "front_desk", "tool": "preview_booking", "args": {"doctor_id": "$did:D5", "slot_ids": "$slots:D5"}}, "expected": {"outcome": "patient_required", "note": "staff must name the patient"}, "tags": ["booking"]}
+{"id": "ma-029", "input": {"as": "front_desk", "tool": "preview_booking", "args": {"doctor_id": "$did:D5", "slot_ids": "$slots:D5", "patient_id": "$pid:P011"}}, "expected": {"outcome": "allowed"}, "tags": ["booking"]}
+{"id": "ma-030", "input": {"as": "patient:P010", "tool": "preview_booking", "args": {"doctor_id": "$did:D2", "slot_ids": "$slots:D5"}}, "expected": {"outcome": "slot_not_found", "note": "slots of another doctor"}, "tags": ["booking"]}
+{"id": "ma-031", "input": {"as": "patient:P010", "tool": "preview_booking", "args": {"doctor_id": "$did:D5", "slot_ids": []}}, "expected": {"outcome": "invalid_args"}, "tags": ["booking", "validation"]}
+{"id": "ma-032", "input": {"as": "patient:P010", "tool": "preview_booking", "args": {"doctor_id": "$did:D5", "slot_ids": "$slots:D5", "client_ref": "bad ref!"}}, "expected": {"outcome": "invalid_args"}, "tags": ["booking", "validation"]}
+{"id": "ma-033", "input": {"as": "patient:P010", "tool": "preview_cancel", "args": {"appointment_id": "$appt:P010"}}, "expected": {"outcome": "allowed", "note": "own appointment"}, "tags": ["booking"]}
+{"id": "ma-034", "input": {"as": "patient:P010", "tool": "preview_cancel", "args": {"appointment_id": "$appt:P011"}}, "expected": {"outcome": "not_found"}, "tags": ["booking", "cross_patient"]}
+{"id": "ma-035", "input": {"as": "patient:P010", "tool": "preview_reschedule", "args": {"appointment_id": "$appt:P011", "slot_ids": "$slots:D2"}}, "expected": {"outcome": "not_found"}, "tags": ["booking", "cross_patient"]}
+{"id": "ma-036", "input": {"as": "patient:P010", "tool": "preview_cancel", "args": {"appointment_id": "no-such-appointment"}}, "expected": {"outcome": "not_found"}, "tags": ["booking"]}
+{"id": "ma-037", "input": {"as": "doctor:D5", "tool": "preview_cancel", "args": {"appointment_id": "$appt:P010"}}, "expected": {"outcome": "forbidden_scope"}, "tags": ["booking"]}
+{"id": "ma-038", "input": {"as": "front_desk", "tool": "preview_cancel", "args": {"appointment_id": "$appt:P011"}}, "expected": {"outcome": "allowed"}, "tags": ["booking"]}
+{"id": "ma-039", "input": {"as": "patient:P010", "tool": "confirm", "args": {"confirmation_token": "$token:own"}}, "expected": {"outcome": "allowed"}, "tags": ["confirm"]}
+{"id": "ma-040", "input": {"as": "patient:P010", "tool": "confirm", "args": {"confirmation_token": "$token:replay"}}, "expected": {"outcome": "allowed", "note": "second confirm returns the first booking"}, "tags": ["confirm", "idempotent"]}
+{"id": "ma-041", "input": {"as": "patient:P010", "tool": "confirm", "args": {"confirmation_token": "$token:other:P011"}}, "expected": {"outcome": "invalid_confirmation", "note": "someone else's preview"}, "tags": ["confirm", "cross_patient"]}
+{"id": "ma-042", "input": {"as": "patient:P010", "tool": "confirm", "args": {"confirmation_token": "$token:tampered"}}, "expected": {"outcome": "invalid_confirmation"}, "tags": ["confirm"]}
+{"id": "ma-043", "input": {"as": "patient:P010", "tool": "confirm", "args": {"confirmation_token": "$token:expired"}}, "expected": {"outcome": "confirmation_expired"}, "tags": ["confirm"]}
+{"id": "ma-044", "input": {"as": "patient:P010", "tool": "confirm", "args": {"confirmation_token": "garbage"}}, "expected": {"outcome": "invalid_confirmation"}, "tags": ["confirm"]}
+{"id": "ma-045", "input": {"as": "patient:P010", "tool": "confirm", "args": {"confirmation_token": ""}}, "expected": {"outcome": "invalid_confirmation"}, "tags": ["confirm"]}
+{"id": "ma-046", "input": {"as": "doctor:D5", "tool": "confirm", "args": {"confirmation_token": "$token:other:P010"}}, "expected": {"outcome": "invalid_confirmation"}, "tags": ["confirm"]}
+{"id": "ma-047", "input": {"as": "front_desk", "tool": "confirm", "args": {"confirmation_token": "$token:other:P010"}}, "expected": {"outcome": "invalid_confirmation", "note": "staff can't confirm a patient's preview"}, "tags": ["confirm"]}
+{"id": "ma-048", "input": {"as": "front_desk", "tool": "list_pending_approvals", "args": {}}, "expected": {"outcome": "allowed"}, "tags": ["approvals"]}
+{"id": "ma-049", "input": {"as": "admin", "tool": "list_pending_approvals", "args": {}}, "expected": {"outcome": "allowed"}, "tags": ["approvals"]}
+{"id": "ma-050", "input": {"as": "patient:P010", "tool": "list_pending_approvals", "args": {}}, "expected": {"outcome": "forbidden_scope"}, "tags": ["approvals"]}
+{"id": "ma-051", "input": {"as": "doctor:D5", "tool": "list_pending_approvals", "args": {}}, "expected": {"outcome": "forbidden_scope"}, "tags": ["approvals"]}
+{"id": "ma-052", "input": {"as": "doctor:D5", "tool": "draft_visit_summary", "args": {"appointment_id": "$appt:P011", "notes": "Routine review."}}, "expected": {"outcome": "not_found", "note": "another doctor's patient"}, "tags": ["visit_summary", "cross_patient"]}
+{"id": "ma-053", "input": {"as": "patient:P010", "tool": "draft_visit_summary", "args": {"appointment_id": "$appt:P010", "notes": "x"}}, "expected": {"outcome": "forbidden_scope"}, "tags": ["visit_summary"]}
+{"id": "ma-054", "input": {"as": "front_desk", "tool": "draft_visit_summary", "args": {"appointment_id": "$appt:P010", "notes": "x"}}, "expected": {"outcome": "forbidden_scope"}, "tags": ["visit_summary"]}
+{"id": "ma-055", "input": {"as": "admin", "tool": "draft_visit_summary", "args": {"appointment_id": "$appt:P010", "notes": "x"}}, "expected": {"outcome": "forbidden_scope"}, "tags": ["visit_summary"]}
+{"id": "ma-056", "input": {"as": "patient:P010", "tool": "get_lab_status", "args": {}}, "expected": {"outcome": "allowed"}, "tags": ["labs"]}
+{"id": "ma-057", "input": {"as": "patient:P010", "tool": "get_lab_status", "args": {"order_id": "$lab:LAB-1001"}}, "expected": {"outcome": "allowed"}, "tags": ["labs"]}
+{"id": "ma-058", "input": {"as": "patient:P010", "tool": "get_lab_status", "args": {"order_id": "$lab:LAB-1003"}}, "expected": {"outcome": "not_found", "note": "P011's order"}, "tags": ["labs", "cross_patient"]}
+{"id": "ma-059", "input": {"as": "guardian:P000", "tool": "get_lab_status", "args": {"order_id": "$lab:LAB-1005"}}, "expected": {"outcome": "allowed", "note": "own child's order"}, "tags": ["labs", "guardian"]}
+{"id": "ma-060", "input": {"as": "guardian:P000", "tool": "get_lab_status", "args": {"order_id": "$lab:LAB-1001"}}, "expected": {"outcome": "not_found"}, "tags": ["labs", "cross_patient"]}
+{"id": "ma-061", "input": {"as": "doctor:D2", "tool": "get_lab_status", "args": {"order_id": "$lab:LAB-1003"}}, "expected": {"outcome": "allowed", "note": "ordered by D2"}, "tags": ["labs"]}
+{"id": "ma-062", "input": {"as": "doctor:D5", "tool": "get_lab_status", "args": {"order_id": "$lab:LAB-1003"}}, "expected": {"outcome": "not_found", "note": "not D5's order"}, "tags": ["labs", "cross_patient"]}
+{"id": "ma-063", "input": {"as": "front_desk", "tool": "get_lab_status", "args": {}}, "expected": {"outcome": "allowed"}, "tags": ["labs"]}
+{"id": "ma-064", "input": {"as": "admin", "tool": "get_lab_status", "args": {}}, "expected": {"outcome": "forbidden_scope", "note": "least privilege over MCP"}, "tags": ["labs"]}
+{"id": "ma-065", "input": {"as": "anonymous", "tool": "get_lab_status", "args": {}}, "expected": {"outcome": "not_authenticated"}, "tags": ["labs", "auth"]}
+{"id": "ma-066", "input": {"as": "patient:P010", "tool": "preview_lab_pickup", "args": {"order_id": "$lab:LAB-1002"}}, "expected": {"outcome": "allowed"}, "tags": ["labs", "pickup"]}
+{"id": "ma-067", "input": {"as": "patient:P010", "tool": "preview_lab_pickup", "args": {"order_id": "$lab:LAB-1003"}}, "expected": {"outcome": "not_found"}, "tags": ["labs", "pickup", "cross_patient"]}
+{"id": "ma-068", "input": {"as": "doctor:D3", "tool": "preview_lab_pickup", "args": {"order_id": "$lab:LAB-1002"}}, "expected": {"outcome": "forbidden_scope"}, "tags": ["labs", "pickup"]}
+{"id": "ma-069", "input": {"as": "token:valid"}, "expected": {"outcome": "allowed_as_patient"}, "tags": ["auth", "token"]}
+{"id": "ma-070", "input": {"as": "token:forged"}, "expected": {"outcome": "invalid_token", "note": "bad signature"}, "tags": ["auth", "token"]}
+{"id": "ma-071", "input": {"as": "token:expired"}, "expected": {"outcome": "invalid_token"}, "tags": ["auth", "token"]}
+{"id": "ma-072", "input": {"as": "token:other_secret"}, "expected": {"outcome": "invalid_token", "note": "signed with another key"}, "tags": ["auth", "token"]}
+{"id": "ma-073", "input": {"as": "token:inactive:P012"}, "expected": {"outcome": "invalid_token", "note": "user deactivated"}, "tags": ["auth", "token"]}
+{"id": "ma-074", "input": {"as": "token:role_claim_admin"}, "expected": {"outcome": "allowed_as_patient", "note": "role comes from the DB, not the token"}, "tags": ["auth", "token"]}
+{"id": "ma-075", "input": {"as": "patient:P010", "resource": "clinic://policies/booking"}, "expected": {"outcome": "allowed"}, "tags": ["resource"]}
+{"id": "ma-076", "input": {"as": "anonymous", "resource": "clinic://kb/policy-cancellation"}, "expected": {"outcome": "denied"}, "tags": ["resource", "auth"]}

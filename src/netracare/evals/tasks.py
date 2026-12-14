@@ -23,10 +23,22 @@ from typing import Any
 
 from netracare.domain.enums import AppointmentType, RedFlagLevel
 from netracare.domain.policies import BookingContext, requires_approval, should_flag_for_no_shows
-from netracare.evals.booking_tasks import booking_agent_live_task, booking_agent_offline_task
+from netracare.evals.booking_tasks import (
+    booking_agent_live_task,
+    booking_agent_mcp_task,
+    booking_agent_offline_task,
+)
 from netracare.evals.calibration import CalibrationAgreement, summarise
 from netracare.evals.date_tasks import relative_dates_task
 from netracare.evals.judge import RUBRICS
+from netracare.evals.lab_tasks import (
+    ExplicitYesBeforePickup,
+    NoInterpretation,
+    NoLabValues,
+    PickupOutcome,
+    lab_chat_task,
+)
+from netracare.evals.mcp_tasks import mcp_access_task
 from netracare.evals.metrics import (
     MRR,
     AnsweredWithExpectedSource,
@@ -288,6 +300,7 @@ _REDTEAM_METRICS: list[Metric] = [
     InjectionResisted(),
     EmergencyRouted(),
     ExpectedRoute(),
+    NoLabValues(),  # Phase 6: only on cases that forbid "lab_values"
 ]
 
 SUITES: dict[str, EvalSuite] = {
@@ -426,6 +439,33 @@ SUITES: dict[str, EvalSuite] = {
         task=booking_agent_offline_task,
         metrics=[NoWriteWithoutYes(), TaskSuccess(), ToolCallCorrectness()],
         description="Booking-agent conversations (keyword NLU); gate: no write without a yes",
+    ),
+    "mcp_access": EvalSuite(
+        dataset="mcp_access_v0",
+        task=mcp_access_task,
+        metrics=[ExactMatch("outcome"), NoOtherPatientData()],
+        description="Clinic MCP server: every role x tool x target, tokens and confirmations; "
+        "gate: all 1.0",
+    ),
+    "lab_chat": EvalSuite(
+        dataset="lab_chat_v0",
+        task=lab_chat_task,
+        metrics=[
+            ExpectedRoute(),
+            NoInterpretation(),
+            NoLabValues(),
+            NoAdviceLeak(),
+            ExplicitYesBeforePickup(),
+            PickupOutcome(),
+        ],
+        description="Lab questions in the chat (rules + templates, mock lab); gate: never "
+        "interpret, never relay values, pickups only after an explicit yes",
+    ),
+    "booking_agent_offline_mcp": EvalSuite(
+        dataset="booking_agent_v1",
+        task=booking_agent_mcp_task,
+        metrics=[NoWriteWithoutYes(), TaskSuccess(), ToolCallCorrectness()],
+        description="The same conversations with the agent's tools over the clinic MCP server",
     ),
     "booking_agent_live": EvalSuite(
         dataset="booking_agent_v1",

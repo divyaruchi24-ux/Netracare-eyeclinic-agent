@@ -48,6 +48,8 @@ from netracare.domain.enums import (
 from netracare.errors import ConflictError, NotFoundError, ValidationAppError
 from netracare.guardrails import scripts
 from netracare.guardrails.redflag_rules import looks_clinical
+from netracare.labs.chat import LabChat, LabReply, is_lab_pending
+from netracare.labs.service import LabPort
 from netracare.llm.client import LLMClient
 from netracare.log import get_logger
 from netracare.observability.tracing import traced
@@ -147,6 +149,7 @@ class ChatService:
         llm: LLMClient | None,
         index: RetrievalIndex,
         agent: BookingAgent | None = None,
+        lab: LabPort | None = None,
     ) -> None:
         self.s = session
         self.clock = clock
@@ -157,6 +160,7 @@ class ChatService:
         self.directory = DirectoryService(session, clock)
         self.handoffs = HandoffService(session, clock)
         self.agent = agent
+        self.labs = LabChat(session, clock, settings, lab)
 
     # -- sessions -----------------------------------------------------------------------
     def create_session(self, actor: CurrentUser | None) -> tuple[ChatSession, str | None]:
@@ -278,6 +282,11 @@ class ChatService:
 
     # -- dispatch ---------------------------------------------------------------------------
     def _dispatch(self, ctx: _Ctx, d1: Layer1Decision) -> ChatTurn:
+        # Phase 6: a sample pickup in progress takes the user's next plain reply ("2", "yes").
+        lab_step = d1.intent in (None, ChatIntent.LAB_STATUS)
+        if ctx.pending is not None and is_lab_pending(ctx.pending) and lab_step:
+            step = self.labs.continue_pickup(ctx.actor, ctx.pending, ctx.text)
+            return self._lab_turn(ctx, step)
         agent_ok = self.agent is not None and self._agent_patient(ctx)
         thread = ctx.chat.id
         if agent_ok and self.agent is not None:
@@ -298,7 +307,15 @@ class ChatService:
         if d1.intent is ChatIntent.EMERGENCY:
             return self._triage_turn(ctx, ctx.text)
         if d1.intent is ChatIntent.MEDICAL_QUESTION:
-            return self._medical(ctx, d1.topic or "your symptoms", None, None)
+            turn = self._medical(ctx, d1.topic or "your symptoms", None, None)
+            lab_q = d1.reason == "lab_report"
+            doctor_line = self.labs.interpretation(ctx.actor, ctx.text) if lab_q else None
+            if doctor_line:  # "Dr. X will go through your report with you" (never a reading)
+                turn.reply = f"{turn.reply}\n\n{doctor_line}"
+            return turn
+        if d1.intent is ChatIntent.LAB_STATUS:
+            reply = self.labs.status(ctx.actor, wants_pickup=d1.reason == "lab_pickup")
+            return self._lab_turn(ctx, reply)
         if d1.intent is ChatIntent.HUMAN_HANDOFF:
             return self._handoff_turn(ctx.chat, ctx.actor, HandoffReason.USER_REQUEST, ctx)
         if d1.intent is ChatIntent.OFF_TOPIC and d1.reason == "spam":
@@ -340,6 +357,14 @@ class ChatService:
         if route.intent is ChatIntent.OFF_TOPIC:
             return ChatTurn(scripts.OFF_TOPIC_REPLY, ChatIntent.OFF_TOPIC, "fixed")
         return self._rag(ctx, route)
+
+    def _lab_turn(self, ctx: _Ctx, r: LabReply) -> ChatTurn:
+        if r.pending is not None:
+            ctx.new_pending = r.pending
+        else:
+            ctx.clear_pending = True
+        flags = ["lab:pickup_booked"] if r.done else []
+        return ChatTurn(r.text, ChatIntent.LAB_STATUS, "fixed", flags=flags)
 
     def _route(self, ctx: _Ctx) -> RouteDecision:
         router = Router(ctx.llm, self.index.doctors)

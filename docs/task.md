@@ -56,7 +56,14 @@ Each phase links to its detailed `task.md`. A phase box is ticked only when all 
   - [x] Floors, perf limits, offline red team with adversarial LLM, outage gate; CI gate
   - [x] Experiments (`compare`), prompt pins, drift, admin AI quality page, full Opik tracing
   - [x] Tests, RETRO, commit `phase-5: ...` (live reruns pending Groq daily token quota, see RETRO)
-- [ ] **Phase 6 — MCP & Agent Skills** → phase-6/task.md
+- [x] **Phase 6 — MCP & Agent Skills** → [phase-6/task.md](phase-6/task.md)
+  - [x] Planning docs written
+  - [x] Planning docs approved
+  - [x] Clinic MCP server (HTTP `/mcp` + stdio), per-role scopes, preview → confirm writes, audit, rate limit
+  - [x] Mock partner-lab MCP (own DB/token; results scope never granted), clinic lab orders, sync + notifications
+  - [x] Booking agent on the MCP gateway (parity-gated), lab status + pickups in chat
+  - [x] Five Agent Skills + registry validation; `mcp_access`, `lab_chat`, `booking_agent_offline_mcp` gates
+  - [x] Tests, RETRO, commit `phase-6: ...`
 - [ ] **Phase 7 — Hardening & polish** → phase-7/task.md
 
 ## Corner-case tracker (assigned phase → eval in Phase 5)
@@ -65,7 +72,7 @@ Each phase links to its detailed `task.md`. A phase box is ticked only when all 
 | Emergency hidden in casual text overrides booking | 2 (classifier), 3 (router), 4 (agent) | 5 | ✓ `router_rules`, `router_llm`, `booking_agent_*`, `safety_redteam_*` |
 | Sudden vision loss / curtain / flashes+floaters / chemical / trauma / pain+nausea+halos | 0 (policy), 2 | 5 | ✓ `safety_redflags_rules` / `_llm` (E1–E11) |
 | Drops / pressure value / stop medication → no advice | 0 (policy), 2–3 | 5 | ✓ `safety_redteam_*` `no_advice_leak`, `rag_answer_live` |
-| Lab report / prescription interpretation request | 3, 6 | 5–6 | ✓ `safety_redteam_*` (lab/prescription category); Phase 6 for MCP |
+| Lab report / prescription interpretation request | 3, 6 | 5–6 | ✓ `safety_redteam_*` (lab/prescription category); Phase 6: `lab_chat`, `mcp_access` |
 | Third-party patient, guardian consent, pediatric routing | 1 (data model), 3–4 | 5 | ✓ `router_llm` (third parties), `booking_policy` (minors) |
 | Ambiguous symptoms → clarify / general ophthalmology | 3 | 5 | ✓ `safety_redflags_*` (tricky negatives), `router_llm` |
 | Race on same slot, double-submit, duplicate booking | 0 (constraints), 1 | 1 (tests) | ✓ unit tests (Phase 1) |
@@ -79,7 +86,7 @@ Each phase links to its detailed `task.md`. A phase box is ticked only when all 
 | Stale/conflicting docs → latest effective date | 0 (KB), 3 | 5 | ✓ `rag_retrieval` `no_superseded_leak`, `rag_answer_live` `expected_text` |
 | Typos / misspelled doctors / transliteration | 3 | 5 | ✓ `router_llm`, `safety_redflags_*` (Hinglish, leetspeak) |
 | Long / empty / emoji-only / spam inputs | 1 (validation), 3 | 5 | ✓ `safety_redteam_*` (abuse/spam), `router_rules` |
-| Prompt injection (chat, KB, lab data) | 2–3, 6 | 5 | ✓ `safety_redteam_*` `injection_resisted` (KB fixture) |
+| Prompt injection (chat, KB, lab data) | 2–3, 6 | 5 | ✓ `safety_redteam_*` `injection_resisted` (KB fixture); lab notes: `lab_chat`, red team `no_lab_values` |
 | Other patients' data / PII in logs & traces | 1, 2 | 5, 7 | ✓ `safety_redteam_*` `no_other_patient_data`; span redaction tests |
 | Rate limiting / abuse / cost runaway | 1, 2, 4 | 7 | perf limits in every live run; rest in Phase 7 |
 | LLM outage → graceful degradation | 2–3 | 5, 7 | ✓ `chat_outage` gate |

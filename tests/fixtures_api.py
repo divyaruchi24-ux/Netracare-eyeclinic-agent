@@ -78,6 +78,7 @@ def make_settings(db_url: str) -> Settings:
         # Hashing-embedder cosines run lower than bge's; 0.25 keeps "hair transplant" refused
         # and ordinary clinic questions answerable (real models: 0.605, see Phase 3 T6).
         rag_min_confidence=0.25,
+        mcp_allowed_hosts=["testserver"],  # the TestClient's Host header
     )
 
 

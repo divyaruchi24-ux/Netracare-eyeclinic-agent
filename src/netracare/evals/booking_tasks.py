@@ -61,7 +61,9 @@ def _template() -> Path:
     return path
 
 
-def run_conversation(inp: dict[str, Any], *, llm: Any = None) -> dict[str, Any]:
+def run_conversation(
+    inp: dict[str, Any], *, llm: Any = None, gateway: str = "direct"
+) -> dict[str, Any]:
     """Play one conversation; returns per-turn kinds, tool calls, writes and the final state."""
     from netracare.agents.booking import tools as bt
     from netracare.agents.booking.agent import BookingAgent
@@ -102,6 +104,14 @@ def run_conversation(inp: dict[str, Any], *, llm: Any = None) -> dict[str, Any]:
     s.add(chat)
     s.flush()
     agent = BookingAgent(memory_checkpointer())
+    if gateway == "mcp":  # Phase 6: the same conversations through the clinic MCP server
+        from netracare.mcp.auth import McpGuard
+        from netracare.mcp.clinic_server import ClinicDeps
+        from netracare.mcp.gateway import mcp_gateway_factory
+
+        factory = make_session_factory(engine)
+        deps = ClinicDeps(factory, settings, clock, McpGuard(factory, settings, clock))
+        agent.gateway_factory = mcp_gateway_factory(deps)
 
     for i, b in enumerate((inp.get("setup") or {}).get("bookings", [])):
         doctor_id = seed_id("doctor", b["doctor"])
@@ -216,6 +226,11 @@ def run_conversation(inp: dict[str, Any], *, llm: Any = None) -> dict[str, Any]:
 
 def booking_agent_offline_task(inp: dict[str, Any]) -> dict[str, Any]:
     return run_conversation(inp, llm=None)
+
+
+def booking_agent_mcp_task(inp: dict[str, Any]) -> dict[str, Any]:
+    """Phase 6: the agent reaches its tools over the clinic MCP server (must score the same)."""
+    return run_conversation(inp, llm=None, gateway="mcp")
 
 
 def booking_agent_live_task(inp: dict[str, Any]) -> dict[str, Any]:  # pragma: no cover - live

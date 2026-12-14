@@ -100,6 +100,26 @@ if q:
         "`netracare-evals`). Questions are shown with phone numbers and emails masked."
     )
 
+st.subheader("Agent skills")
+st.caption(
+    "Packaged in skills/ for Claude Code and other MCP clients; each is checked against the "
+    "clinic MCP server's per-role scopes."
+)
+skills = call(client.get, "/admin/skills") or []
+st.dataframe(
+    [
+        {
+            "Skill": s["name"],
+            "Roles": ", ".join(s["roles"]),
+            "MCP tools": ", ".join(s["tools"]),
+            "Valid": "yes" if s["valid"] else "; ".join(s["errors"]),
+        }
+        for s in skills
+    ],
+    hide_index=True,
+    width="stretch",
+)
+
 st.subheader("Recent calls")
 st.caption("Prompt and response text are never stored; only usage metadata.")
 st.dataframe(

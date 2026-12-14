@@ -103,6 +103,15 @@ ROUTES: dict[tuple[str, str], frozenset[str] | str] = {
     ("GET", "/admin/kb/search"): ADMIN_ONLY,
     # Phase 4: the front desk's "Edit" on an approval request
     ("POST", "/approvals/{request_id}/approve-with-changes"): STAFF,
+    # Phase 6: lab orders (statuses only). Patients (and guardians) see their own; the front
+    # desk sees all; doctors see their ready reports; admins see none.
+    ("GET", "/me/lab-orders"): frozenset({P}),
+    ("GET", "/me/lab-orders/{order_id}"): frozenset({P}),
+    ("GET", "/me/lab-orders/{order_id}/pickup-windows"): frozenset({P}),
+    ("POST", "/me/lab-orders/{order_id}/pickup"): frozenset({P}),
+    ("GET", "/front-desk/lab-orders"): STAFF,
+    ("GET", "/doctors/me/lab-reports-ready"): frozenset({D}),
+    ("GET", "/admin/skills"): ADMIN_ONLY,
 }
 
 PATH_VALUES = {
@@ -118,6 +127,7 @@ PATH_VALUES = {
     "session_id": "no-such-session",
     "handoff_id": "no-such-handoff",
     "chunk_id": "no-such-chunk",
+    "order_id": "no-such-order",
 }
 CALLERS = ["anonymous", P, D, F, A]
 

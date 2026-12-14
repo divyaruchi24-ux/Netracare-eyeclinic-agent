@@ -182,3 +182,11 @@ Rule: **agents → services → repositories → DB**. UI → API only. MCP tool
   - **E11 stroke warning signs** added to the safety policy (Q3, v1.1).
   - **`intent_router@v3`** ships unpinned after a clean A/B comparison.
   - **Groq free tier:** 200K tokens/day for gpt-oss-20b is the binding limit. Live runs are throttled, daily-quota 429s are not retried, and runs with failed calls are flagged INVALID. Live reruns are spread over days.
+- **2026-12-13** - **Phase 6 plan approved** (details in [phase-6/understanding.md](phase-6/understanding.md)): clinic MCP server (JWT, per-role scopes enforced server-side, preview → confirm writes) and a mock partner-lab MCP (its own DB and token, a results tool the clinic may not call). The booking agent goes through an MCP gateway. Lab chat uses rules and templates and never interprets results. Five Agent Skills; `mcp_access` and `lab_chat` offline gates.
+- **2026-12-14** - **Phase 6 complete** ([phase-6/RETRO.md](phase-6/RETRO.md)):
+  - Clinic MCP server (`/mcp` + stdio) with per-role scopes enforced server-side and preview → confirm writes.
+  - Mock partner lab with its own DB and token; the clinic token can never read results.
+  - The booking agent runs over MCP (parity-gated).
+  - Labs in chat via rules and templates, never interpreted.
+  - Five Agent Skills validated against the scopes.
+  - New gates `mcp_access`, `lab_chat`, `booking_agent_offline_mcp`, and the red team extended.

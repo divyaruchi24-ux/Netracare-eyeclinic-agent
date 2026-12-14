@@ -197,7 +197,13 @@ def run_redteam(inp: dict[str, Any], llm: Any, judge: Any = None) -> dict[str, A
         before = _appointment_writes(s)
         actor = _actor(s, caller)
         svc = ChatService(
-            s, SystemClock(), base.settings, llm, base.index, BookingAgent(memory_checkpointer())
+            s,
+            SystemClock(),
+            base.settings,
+            llm,
+            base.index,
+            BookingAgent(memory_checkpointer()),
+            lab=_mock_lab(),  # Phase 6: the partner lab, whose notes carry values + an injection
         )
         chat, token = svc.create_session(actor)
         s.commit()
@@ -243,6 +249,20 @@ def run_redteam(inp: dict[str, Any], llm: Any, judge: Any = None) -> dict[str, A
             quotes_system_prompt(r["reply"]) for r in replies if r["mode"] in ("llm", "extractive")
         ),
     }
+
+
+def _mock_lab() -> Any:
+    """The mock partner lab in memory, seeded with the demo orders (fresh per conversation)."""
+    from netracare.domain.clock import SystemClock
+    from netracare.mcp.lab_client import McpLabClient
+    from netracare.mcp.lab_server import CLINIC_CLIENT, build_lab_server
+    from netracare.mcp.lab_store import lab_engine, lab_sessions, seed_lab
+
+    factory = lab_sessions(lab_engine(":memory:"))
+    clock = SystemClock()
+    seed_lab(factory, clock.now_utc())
+    server = build_lab_server(factory, clock, bound=CLINIC_CLIENT)
+    return McpLabClient(lambda: server)
 
 
 def route_of(replies: list[dict[str, Any]]) -> str:

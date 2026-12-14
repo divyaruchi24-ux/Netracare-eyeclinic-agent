@@ -46,6 +46,11 @@ TEMPLATES: dict[str, str] = {
         "The clinic is closed on {when}. Our front desk will contact you to reschedule."
     ),
     "no_show_recorded": "We missed you for your appointment with {doctor} on {when}.",
+    "lab_report_ready": (
+        "Your lab report for {test} is ready. {doctor} will review it with you, and we'll "
+        "contact you about next steps."
+    ),
+    "lab_pickup_scheduled": "Your sample pickup for {test} is booked for {when}.",
     "visit_summary_ready": (
         "{doctor} has shared a summary of your visit on {when}. You can read it under "
         "My appointments."

@@ -173,6 +173,7 @@ class ChatIntent(StrEnum):
     CHIT_CHAT = "chit_chat"
     OFF_TOPIC = "off_topic"
     CLARIFY = "clarify"
+    LAB_STATUS = "lab_status"  # Phase 6: rules + templates only (never the LLM router)
 
 
 class ChatRole(StrEnum):
@@ -229,3 +230,14 @@ class AgentTurnKind(StrEnum):
     DECIDED = "decided"
     INFO = "info"
     ERROR = "error"
+
+
+class LabOrderStatus(StrEnum):
+    """Where a partner-lab order is. The clinic stores statuses and dates only: never values."""
+
+    ORDERED = "ordered"
+    SAMPLE_SCHEDULED = "sample_scheduled"
+    SAMPLE_COLLECTED = "sample_collected"
+    PROCESSING = "processing"
+    REPORT_READY = "report_ready"
+    CANCELLED = "cancelled"

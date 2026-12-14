@@ -27,6 +27,12 @@ CHAT = PageSpec(
 MESSAGES = PageSpec(
     "notifications.py", "Messages", ":material/sms:", "Simulated SMS and email notifications."
 )
+LABS = PageSpec(
+    "lab_orders.py",
+    "Lab tests",
+    ":material/biotech:",
+    "Partner-lab tests: status and sample pickups. Results are reviewed by your doctor.",
+)
 
 PATIENT = [
     PageSpec(
@@ -48,6 +54,7 @@ PATIENT = [
         ":material/health_and_safety:",
         "Tell us what is going on; we point you to the right care. Not medical advice.",
     ),
+    LABS,
     CHAT,
     MESSAGES,
 ]
@@ -65,6 +72,7 @@ DOCTOR = [
         ":material/edit_note:",
         "Turn your notes into a patient summary draft; review, edit and approve.",
     ),
+    LABS,
 ]
 FRONT_DESK = [
     PageSpec(
@@ -104,6 +112,7 @@ FRONT_DESK = [
         ":material/groups:",
         "Search patients, link guardians and book on a patient's behalf.",
     ),
+    LABS,
     MESSAGES,
 ]
 ADMIN = [

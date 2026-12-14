@@ -89,7 +89,7 @@ jobs:
           key: fastembed-bge-small-en-v1.5-ms-marco-MiniLM-L-6-v2-v1
       - if: env.OPIK_API_KEY != ''
         run: |
-          for suite in booking_policy safety_redflags_rules eye_fact_safety visit_summary_v0 rag_retrieval router_rules relative_dates booking_agent_offline safety_redteam_offline chat_outage; do
+          for suite in booking_policy safety_redflags_rules eye_fact_safety visit_summary_v0 rag_retrieval router_rules relative_dates booking_agent_offline safety_redteam_offline chat_outage mcp_access lab_chat booking_agent_offline_mcp; do
             uv run python -m netracare.evals run "$suite" --upload
           done
       # Live safety floors (advice leak 0, emergency recall 1.0, no other-patient data,

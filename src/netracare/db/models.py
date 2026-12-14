@@ -38,6 +38,7 @@ from netracare.domain.enums import (
     DocType,
     HandoffReason,
     HandoffStatus,
+    LabOrderStatus,
     LLMCallStatus,
     NotificationChannel,
     NotificationStatus,
@@ -574,3 +575,37 @@ class ChatHandoff(IdMixin, Base):
 
     __mapper_args__ = {"version_id_col": version}  # noqa: RUF012
     __table_args__ = (Index("ix_chat_handoffs_status_created", "status", "created_at"),)
+
+
+class LabOrder(IdMixin, TimestampMixin, Base):
+    """A test ordered at the partner lab (Phase 6). **No result or value columns, by design:**
+    the clinic relays statuses and dates, the doctor reviews the report in the lab's portal, and
+    the assistant never interprets results. A schema test keeps it that way."""
+
+    __tablename__ = "lab_orders"
+
+    patient_id: Mapped[str] = mapped_column(ForeignKey("patients.id"), nullable=False)
+    doctor_id: Mapped[str] = mapped_column(ForeignKey("doctors.id"), nullable=False)
+    lab_order_ref: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    test_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    test_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    status: Mapped[LabOrderStatus] = mapped_column(
+        _enum(LabOrderStatus, "lab_order_status"), nullable=False
+    )
+    ordered_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    pickup_window_start: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    ready_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    patient_notified_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    last_synced_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+    __table_args__ = (Index("ix_lab_orders_patient", "patient_id", "ordered_at"),)
+
+
+class LabSyncState(Base):
+    """One row: the last partner-lab event id the clinic has processed (sync cursor)."""
+
+    __tablename__ = "lab_sync_state"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    last_event_id: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    synced_at: Mapped[datetime | None] = mapped_column(UTCDateTime())

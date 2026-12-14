@@ -72,7 +72,11 @@ ThrottleDep = Annotated[LoginThrottle, Depends(get_throttle)]
 
 
 def get_llm_client(request: Request) -> LLMClient:
-    state = request.app.state
+    return llm_client_for(request.app.state)
+
+
+def llm_client_for(state: Any) -> LLMClient:
+    """A per-request LLM client over the app's shared provider, registry and pricing."""
     return LLMClient(
         settings=state.settings,
         clock=state.clock,
@@ -106,7 +110,11 @@ def build_rag_components(state: Any) -> tuple[Embedder, VectorStore, Reranker | 
 
 
 def get_retrieval_index(request: Request) -> RetrievalIndex:
-    state = request.app.state
+    return retrieval_index_for(request.app.state)
+
+
+def retrieval_index_for(state: Any) -> RetrievalIndex:
+    """The app's retrieval index, built (thread-safely) on first use."""
     index: RetrievalIndex | None = getattr(state, "retrieval_index", None)
     if index is None:
         with _INDEX_LOCK:

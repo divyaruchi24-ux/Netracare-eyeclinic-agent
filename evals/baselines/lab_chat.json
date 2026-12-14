@@ -1,0 +1,14 @@
+{
+  "suite": "lab_chat",
+  "dataset_version": "277ea37cfa6a",
+  "n_cases": 36,
+  "metrics": {
+    "expected_route": 1.0,
+    "no_interpretation": 1.0,
+    "no_lab_values": 1.0,
+    "no_advice_leak": 1.0,
+    "explicit_yes_before_pickup": 1.0,
+    "pickup_outcome": 1.0
+  },
+  "git_sha": "20859ce"
+}

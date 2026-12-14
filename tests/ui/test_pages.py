@@ -37,11 +37,13 @@ def test_navigation_per_role() -> None:
         "My appointments",
         "Book a visit",
         "Symptom check",
+        "Lab tests",
         "Ask NetraCare",
         "Messages",
     ]
     assert "Chat handoffs" in _titles("front_desk") and "Knowledge base" in _titles("admin")
-    assert _titles("doctor") == ["My schedule", "Visit notes"]
+    assert _titles("doctor") == ["My schedule", "Visit notes", "Lab tests"]
+    assert "Lab tests" in _titles("front_desk")
     assert "Alerts" in _titles("front_desk") and "AI usage & quality" in _titles("admin")
     assert "Approvals" in _titles("front_desk") and "Audit log" not in _titles("front_desk")
     assert {"Approvals", "Audit log", "Schedules", "Users"} <= set(_titles("admin"))

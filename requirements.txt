@@ -29,7 +29,9 @@ anyio==4.16.0
     #   httpx
     #   httpx2
     #   langsmith
+    #   mcp
     #   openai
+    #   sse-starlette
     #   starlette
     #   streamlit
     #   watchfiles
@@ -61,6 +63,8 @@ certifi==2026.10.23
     #   litellm
     #   requests
     #   sentry-sdk
+cffi==2.1.1 ; platform_python_implementation != 'PyPy'
+    # via cryptography
 charset-normalizer==3.5.2
     # via requests
 chromadb==1.5.9
@@ -79,6 +83,8 @@ colorama==0.4.6 ; os_name == 'nt' or sys_platform == 'win32'
     #   pytest
     #   tqdm
     #   typer
+cryptography==51.0.1
+    # via pyjwt
 distro==1.9.0
     # via
     #   groq
@@ -146,7 +152,10 @@ httpx==0.28.1
     #   openai
     #   opik
 httpx2==2.16.0
-    # via langsmith
+    # via
+    #   langsmith
+    #   mcp
+    #   netracare
 httpx2-jsfetch==1.0 ; python_full_version >= '3.12' and sys_platform == 'emscripten'
     # via httpx2
 huggingface-hub==1.33.0
@@ -193,6 +202,7 @@ jsonschema==4.26.0
     #   altair
     #   chromadb
     #   litellm
+    #   mcp
 jsonschema-specifications==2025.9.1
     # via jsonschema
 kubernetes==37.0.3
@@ -235,6 +245,10 @@ markupsafe==3.0.4
     # via
     #   jinja2
     #   mako
+mcp==2.3.0
+    # via netracare
+mcp-types==2.3.0
+    # via mcp
 mdurl==0.1.2
     # via markdown-it-py
 mmh3==5.3.1
@@ -283,6 +297,7 @@ opentelemetry-api==1.45.2
     # via
     #   chromadb
     #   fastapi
+    #   mcp
     #   opentelemetry-exporter-otlp-proto-grpc
     #   opentelemetry-sdk
     #   opentelemetry-semantic-conventions
@@ -350,6 +365,8 @@ pyarrow==26.0.1
     # via streamlit
 pybase64==1.5.2
     # via chromadb
+pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+    # via cffi
 pydantic==2.14.3
     # via
     #   chromadb
@@ -360,6 +377,8 @@ pydantic==2.14.3
     #   langgraph
     #   langsmith
     #   litellm
+    #   mcp
+    #   mcp-types
     #   netracare
     #   openai
     #   opik
@@ -380,7 +399,9 @@ pygments==2.21.0
     #   pytest
     #   rich
 pyjwt==2.15.1
-    # via netracare
+    # via
+    #   mcp
+    #   netracare
 pypdf==7.1.1
     # via netracare
 pypika==0.51.1
@@ -401,7 +422,11 @@ python-dotenv==1.2.4
     #   pydantic-settings
     #   uvicorn
 python-multipart==0.0.34
-    # via streamlit
+    # via
+    #   mcp
+    #   streamlit
+pywin32==312 ; sys_platform == 'win32'
+    # via mcp
 pyyaml==6.0.3
     # via
     #   chromadb
@@ -463,9 +488,13 @@ sqlalchemy==2.1.8
     #   netracare
 sqlite-vec==0.1.9
     # via langgraph-checkpoint-sqlite
+sse-starlette==3.7.3
+    # via mcp
 starlette==1.10.0
     # via
     #   fastapi
+    #   mcp
+    #   sse-starlette
     #   streamlit
 streamlit==1.67.0
     # via netracare
@@ -523,6 +552,8 @@ typing-extensions==4.16.0
     #   langchain-core
     #   langchain-protocol
     #   langsmith
+    #   mcp
+    #   mcp-types
     #   mypy-boto3-bedrock-runtime
     #   openai
     #   opentelemetry-api
@@ -540,6 +571,7 @@ typing-extensions==4.16.0
 typing-inspection==0.4.5
     # via
     #   fastapi
+    #   mcp
     #   pydantic
     #   pydantic-settings
 tzdata==2026.6
@@ -562,6 +594,7 @@ uuid6==2025.0.1
 uvicorn==0.54.0
     # via
     #   chromadb
+    #   mcp
     #   netracare
     #   streamlit
 uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'

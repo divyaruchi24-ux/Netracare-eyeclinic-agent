@@ -17,6 +17,7 @@ from netracare.api.routers import (
     front_desk,
     handoffs,
     kb,
+    labs,
     notifications,
     schedule,
     triage,
@@ -27,6 +28,7 @@ from netracare.api.routers import (
 # `handoffs` (/chat/handoffs) before `chat` (/chat/sessions/...) for clarity.
 ALL_ROUTERS: list[APIRouter] = [
     auth.router,
+    labs.router,  # /doctors/me/lab-reports-ready before /doctors/{doctor_id}
     doctor.router,
     directory.router,
     schedule.router,

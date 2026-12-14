@@ -276,3 +276,21 @@ def llm_usage(
             for c in r.recent
         ],
     )
+
+
+class SkillOut(Schema):
+    name: str
+    description: str
+    roles: list[str]
+    tools: list[str]
+    scripts: list[str]
+    valid: bool
+    errors: list[str]
+
+
+@router.get("/admin/skills")
+def skills(user: AdminUserDep) -> list[SkillOut]:
+    """The Agent Skills in `skills/` and whether each validates against the MCP scopes."""
+    from netracare.skills.registry import load_skills
+
+    return [SkillOut(**s.summary()) for s in load_skills()]

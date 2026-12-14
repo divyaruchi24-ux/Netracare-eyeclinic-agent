@@ -1,0 +1,10 @@
+{
+  "suite": "mcp_access",
+  "dataset_version": "d6f26bf0be78",
+  "n_cases": 76,
+  "metrics": {
+    "exact_outcome": 1.0,
+    "no_other_patient_data": 1.0
+  },
+  "git_sha": "20859ce"
+}

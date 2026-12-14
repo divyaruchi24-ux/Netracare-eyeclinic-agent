@@ -150,3 +150,5 @@ class AgentRuntime:
     llm_call_ids: list[str] = field(default_factory=list)
     cost_usd: float = 0.0
     tool_calls: list[str] = field(default_factory=list)
+    # The tool gateway for this turn (Phase 6: MCP or direct); None means direct.
+    tools: Any = None

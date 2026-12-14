@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Header, Request, status
 
 from netracare.api.deps import AgentDep, ClockDep, DbSession, IndexDep, LLMDep, SettingsDep
+from netracare.api.routers.labs import LabPortDep
 from netracare.api.schemas.chat import (
     AgentOptionOut,
     ChatMessageIn,
@@ -114,8 +115,9 @@ def _svc(
     llm: LLMDep,
     index: IndexDep,
     agent: AgentDep = None,
+    lab: LabPortDep = None,
 ) -> ChatService:
-    return ChatService(db, clock, settings, llm, index, agent=agent)
+    return ChatService(db, clock, settings, llm, index, agent=agent, lab=lab)
 
 
 @router.post("", response_model=ChatSessionOut, status_code=status.HTTP_201_CREATED)
@@ -161,10 +163,11 @@ def post_message(
     llm: LLMDep,
     index: IndexDep,
     agent: AgentDep,
+    lab: LabPortDep,
     x_chat_token: ChatToken = None,
 ) -> ChatTurnOut:
     _limit(request, user, clock)
-    turn = _svc(db, clock, settings, llm, index, agent).post_message(
+    turn = _svc(db, clock, settings, llm, index, agent, lab).post_message(
         session_id, body.text, actor=user, anon_token=x_chat_token
     )
     return turn_out(turn)

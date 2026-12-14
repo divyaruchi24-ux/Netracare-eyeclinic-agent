@@ -46,5 +46,5 @@ def test_env_example_lists_every_setting_and_holds_no_secrets() -> None:
     values = dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
     missing = [f.upper() for f in Settings.model_fields if f.upper() not in values]
     assert missing == [], f"add to .env.example: {missing}"
-    for secret in ("GROQ_API_KEY", "OPIK_API_KEY", "OPIK_WORKSPACE"):
+    for secret in ("GROQ_API_KEY", "OPIK_API_KEY", "OPIK_WORKSPACE", "LAB_MCP_TOKEN"):
         assert values[secret] == "", f"{secret} must be empty in the public template"

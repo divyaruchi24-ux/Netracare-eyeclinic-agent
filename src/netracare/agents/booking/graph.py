@@ -86,6 +86,15 @@ def _tool_ctx(rt: AgentRuntime) -> bt.ToolContext:
     return ctx
 
 
+def _tools(rt: AgentRuntime) -> Any:
+    """The turn's tool gateway (MCP by default, Phase 6), or the direct tools."""
+    if rt.tools is not None:
+        return rt.tools
+    from netracare.mcp.gateway import DirectGateway
+
+    return DirectGateway(_tool_ctx(rt))
+
+
 def _today(rt: AgentRuntime) -> date:
     return rt.clock.now_utc().astimezone(rt.settings.tz).date()
 
@@ -227,7 +236,7 @@ def resume(state: BookingState, runtime: Runtime[AgentRuntime]) -> dict[str, Any
 
 def list_appointments(state: BookingState, runtime: Runtime[AgentRuntime]) -> dict[str, Any]:
     rt = _rt(runtime)
-    r = bt.get_my_appointments(_tool_ctx(rt))
+    r = _tools(rt).get_my_appointments()
     items = r.data.get("appointments", []) if r.ok else []
     if not items:
         text = tpl.LIST_EMPTY
@@ -337,7 +346,7 @@ def _resolve_patient(state: BookingState, rt: AgentRuntime) -> dict[str, Any] | 
 def _resolve_appointment(state: BookingState, rt: AgentRuntime) -> dict[str, Any] | str:
     if state.get("appointment"):
         return {}
-    r = bt.get_my_appointments(_tool_ctx(rt), patient_id=state.get("patient_id"))
+    r = _tools(rt).get_my_appointments(patient_id=state.get("patient_id"))
     items = r.data.get("appointments", []) if r.ok else []
     if not items:
         return tpl.NO_APPOINTMENTS
@@ -499,8 +508,7 @@ def _spread(options: list[dict[str, Any]], n: int) -> list[dict[str, Any]]:
 
 def _propose(state: dict[str, Any], rt: AgentRuntime, prefix: str = "") -> dict[str, Any]:
     appt_type = AppointmentType(state.get("appt_type") or "routine")
-    r = bt.get_availability(
-        _tool_ctx(rt),
+    r = _tools(rt).get_availability(
         doctor_id=state.get("doctor_id"),
         specialty=None if state.get("doctor_id") else state.get("specialty"),
         from_date=state["date_from"],
@@ -727,23 +735,22 @@ def execute(state: BookingState, runtime: Runtime[AgentRuntime]) -> dict[str, An
         rt.session.commit()
         begin_write(rt.session)
 
+    tools = _tools(rt)
+
     def call() -> bt.ToolResult:
         if action == "cancel":
-            return bt.cancel_appointment(
-                ctx,
+            return tools.cancel_appointment(  # type: ignore[no-any-return]
                 appointment_id=state["appointment"]["appointment_id"],  # type: ignore[index]
                 reason="cancelled via chat",
             )
         if action == "reschedule":
-            return bt.reschedule_appointment(
-                ctx,
+            return tools.reschedule_appointment(  # type: ignore[no-any-return]
                 appointment_id=state["appointment"]["appointment_id"],  # type: ignore[index]
                 slot_ids=option["slot_ids"],
                 proposal_id=pid,
                 reason="rescheduled via chat",
             )
-        return bt.book_appointment(
-            ctx,
+        return tools.book_appointment(  # type: ignore[no-any-return]
             patient_id=state["patient_id"],
             doctor_id=option["doctor_id"],
             slot_ids=option["slot_ids"],

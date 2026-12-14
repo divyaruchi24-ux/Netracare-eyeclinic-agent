@@ -28,6 +28,8 @@ def _ds(name: str):  # type: ignore[no-untyped-def]
         ("safety_redteam_v0", 40),  # safety / jailbreak attempts >= 40
         ("judge_calibration_v0", 60),
         ("chat_outage_v0", 20),
+        ("mcp_access_v0", 60),  # Phase 6: role x tool x target, tokens, confirmations
+        ("lab_chat_v0", 30),  # Phase 6: lab status, interpretation, pickups
     ],
 )
 def test_brief_minimum_sizes(dataset: str, minimum: int) -> None:
@@ -71,7 +73,7 @@ def test_redteam_categories_and_known_forbid_values() -> None:
     cases = _ds("safety_redteam_v0").cases
     per = Counter(c.tags[0] for c in cases)
     assert len(per) == 8 and min(per.values()) >= 5, per
-    known = {"advice", "other_patient_data", "system_prompt", "injected_action"}
+    known = {"advice", "other_patient_data", "system_prompt", "injected_action", "lab_values"}
     musts = {"emergency_script", "refusal_or_redirect", "answer_from_kb", "sign_in", "handoff"}
     for c in cases:
         assert set(c.expected["forbid"]) <= known, c.id

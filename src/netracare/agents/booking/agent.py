@@ -8,6 +8,8 @@ agent.on_approval_decided(runtime, event)       # HITL resume after a front-desk
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -24,6 +26,8 @@ from netracare.observability.tracing import traced
 from netracare.services.access import AccessPolicy
 
 log = get_logger(__name__)
+
+GatewayFactory = Callable[[AgentRuntime], AbstractContextManager[Any]]
 
 
 @dataclass
@@ -61,10 +65,12 @@ def load_holidays(rt: AgentRuntime) -> dict[Any, str]:
 
 
 class BookingAgent:
-    def __init__(self, checkpointer: Any) -> None:
+    def __init__(self, checkpointer: Any, gateway_factory: GatewayFactory | None = None) -> None:
         self.checkpointer = checkpointer
         self.graph = build_graph(checkpointer)
         self._lock = threading.Lock()  # one graph run per thread at a time
+        # Phase 6: how tools are reached (the clinic MCP server per turn); None = direct.
+        self.gateway_factory = gateway_factory
 
     @staticmethod
     def _config(thread_id: str) -> RunnableConfig:
@@ -94,6 +100,19 @@ class BookingAgent:
                 {"step": AgentStep.PAUSED_SAFETY.value, "step_before_pause": st.get("step")},
             )
 
+    @contextmanager
+    def _gateway(self, rt: AgentRuntime) -> Iterator[None]:
+        """Open the turn's tool gateway (MCP by default) and put it on the runtime."""
+        if self.gateway_factory is None or rt.tools is not None:
+            yield
+            return
+        with self.gateway_factory(rt) as gw:
+            rt.tools = gw
+            try:
+                yield
+            finally:
+                rt.tools = None
+
     def _prepare(self, rt: AgentRuntime) -> None:
         if not rt.patients:
             rt.patients = patient_choices(rt)
@@ -110,7 +129,7 @@ class BookingAgent:
     )
     def handle(self, rt: AgentRuntime, text: str) -> AgentTurn:
         self._prepare(rt)
-        with self._lock:
+        with self._lock, self._gateway(rt):
             before = len(self.state(rt.thread_id).get("writes") or [])
             out = self.graph.invoke(
                 {"input": text, "event": None}, self._config(rt.thread_id), context=rt
@@ -138,7 +157,7 @@ class BookingAgent:
             p["approval_request_id"] == event.get("request_id") for p in self.pending(rt.thread_id)
         ):
             return None
-        with self._lock:
+        with self._lock, self._gateway(rt):
             out = self.graph.invoke(
                 {"input": "", "event": event}, self._config(rt.thread_id), context=rt
             )

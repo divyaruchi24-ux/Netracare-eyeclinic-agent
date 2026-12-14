@@ -112,6 +112,30 @@ class Seeder:
         return user
 
     # -- steps -----------------------------------------------------------------------------
+    def seed_lab_orders(self) -> None:
+        """Phase 6 demo lab orders (fictional). A report the partner lab already finished is
+        seeded as `processing`: the clinic learns it is ready from the next sync, which then
+        notifies the patient and the doctor (the demo's step)."""
+        from netracare.db.models import LabOrder
+        from netracare.domain.enums import LabOrderStatus
+        from netracare.labs.demo import DEMO_LAB_ORDERS
+
+        nine = datetime.combine(self.today, time(9, 0), self.tz)
+        for o in DEMO_LAB_ORDERS:
+            status = "processing" if o.lab_status == "report_ready" else o.lab_status
+            self._get_or_add(
+                LabOrder,
+                seed_id("lab_order", o.order_ref),
+                "lab_orders",
+                patient_id=seed_id("patient", o.patient_key),
+                doctor_id=seed_id("doctor", o.doctor_code),
+                lab_order_ref=o.order_ref,
+                test_code=o.test_code,
+                test_name=o.test_name,
+                status=LabOrderStatus(status),
+                ordered_at=nine - timedelta(days=o.ordered_days_ago),
+            )
+
     def run(self) -> SeedResult:
         self.seed_specialties_and_doctors()
         self.seed_staff()
@@ -119,6 +143,7 @@ class Seeder:
         self.seed_leaves()
         self.seed_slots()
         self.seed_patients()
+        self.seed_lab_orders()
         n_kb = upsert_kb(self.s, self.kb_dir, self.root)
         if n_kb:
             self.result.bump("knowledge_docs", n_kb)

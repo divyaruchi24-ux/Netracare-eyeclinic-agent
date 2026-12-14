@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from pydantic import Field, SecretStr, field_validator
@@ -102,6 +103,22 @@ class Settings(BaseSettings):
     agent_search_days: int = Field(default=14, ge=1, le=56)
     agent_max_tool_failures: int = Field(default=2, ge=1)
     approval_overdue_hours: float = Field(default=4.0, gt=0)
+
+    # MCP (Phase 6)
+    mcp_enabled: bool = True
+    # Public URL of the clinic MCP endpoint (the OAuth "resource" it advertises).
+    mcp_public_url: str = "http://localhost:8001/mcp"
+    # Host headers accepted by /mcp (DNS-rebinding protection stays on).
+    mcp_allowed_hosts: list[str] = ["localhost:8001", "127.0.0.1:8001"]
+    mcp_rate_per_min: int = Field(default=60, ge=1)
+    mcp_confirm_ttl_s: int = Field(default=600, ge=30, le=3600)
+    # How the booking agent reaches its tools: through the clinic MCP server, or directly.
+    agent_tool_gateway: Literal["mcp", "direct"] = "mcp"
+    # Partner lab (a mock MCP server in its own process, with its own database).
+    lab_mcp_url: str = "http://localhost:8601/mcp"
+    lab_mcp_token: SecretStr | None = None
+    lab_mcp_port: int = Field(default=8601, ge=1024, le=65535)
+    lab_partner_db_path: str = "./data/lab_partner.db"
 
     # Budgets (USD)
     monthly_llm_budget_usd: float = Field(default=20.0, ge=0)
