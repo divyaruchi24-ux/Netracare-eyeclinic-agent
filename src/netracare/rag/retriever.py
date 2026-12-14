@@ -217,6 +217,45 @@ class RetrievalIndex:
         self.fingerprint: str | None = None
 
     # -- state --------------------------------------------------------------------------
+    def _rebuild_enabled(self) -> bool:
+        s = self._settings
+        return bool(getattr(s, "rag_vectors", True) and getattr(s, "rag_rebuild_on_stale", True))
+
+    def _rebuild_vectors(self, rows: list[ChunkRecord], fingerprint: str) -> bool:
+        """Re-embed every chunk from `kb_chunks` into an empty or stale vector store (a fresh
+        instance without a persistent disk). The DB is the source of truth; nothing in it
+        changes. False (BM25-only) if embedding fails."""
+        started = time.perf_counter()
+        try:
+            vectors = self._embedder.embed_documents([r.embed_text for r in rows])
+            self._store.reset()
+            self._store.upsert(
+                [r.id for r in rows],
+                vectors,
+                [
+                    {
+                        "is_current": r.is_current,
+                        "doc_type": r.doc_type,
+                        "slug": r.slug,
+                        "version": r.version,
+                        "doctor_code": r.doctor_code,
+                        "specialty": r.specialty,
+                        "procedure": r.procedure,
+                    }
+                    for r in rows
+                ],
+            )
+            self._store.set_fingerprint(fingerprint)
+        except Exception as exc:
+            log.warning("rag.vector_rebuild_failed", error=type(exc).__name__)
+            return False
+        log.info(
+            "rag.vectors_rebuilt",
+            chunks=len(rows),
+            ms=int((time.perf_counter() - started) * 1000),
+        )
+        return True
+
     def load(self) -> RetrievalIndex:
         with session_scope(self._factory) as s:
             rows = [ChunkRecord.from_row(r) for r in s.scalars(select(KbChunk))]
@@ -232,6 +271,8 @@ class RetrievalIndex:
         except Exception as exc:  # a broken store must not take chat down
             log.warning("rag.vector_store_unavailable", error=type(exc).__name__)
             vectors_ok = False
+        if rows and not vectors_ok and fingerprint and self._rebuild_enabled():
+            vectors_ok = self._rebuild_vectors(rows, fingerprint)
         if rows and not vectors_ok:
             log.warning(
                 "rag.index_stale", chunks=len(rows), hint="run python -m netracare.rag.ingest"

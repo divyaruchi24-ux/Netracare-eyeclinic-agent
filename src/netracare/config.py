@@ -80,6 +80,14 @@ class Settings(BaseSettings):
     # Off by default: the T6 sweep (scripts/rag_sweep.py, 2026-11-24) showed recall@3/@5 = 1.0
     # with or without it, while it added 0.3-1.2 s per query on CPU (docs/phase-3 Decisions Log).
     rag_rerank: bool = False
+    # Phase 7: vectors off = BM25-only retrieval (a memory safety valve on small instances).
+    rag_vectors: bool = True
+    # A fresh instance (e.g. Render, no persistent disk) has an empty vector store: rebuild it
+    # from kb_chunks (the source of truth) instead of falling back to BM25-only.
+    rag_rebuild_on_stale: bool = True
+    # Build the retrieval index in the background at startup (deployments), so the first chat
+    # after a cold start doesn't wait for the embedding model and a vector rebuild.
+    rag_warmup_on_start: bool = False
     rag_rerank_k: int = Field(default=5, ge=1, le=50)
     # Retrieval-confidence refusal threshold (top cosine without rerank), calibrated on
     # evals/datasets/rag_retrieval_v1.jsonl: keeps in-KB answerable >= 0.95.
@@ -119,6 +127,9 @@ class Settings(BaseSettings):
     lab_mcp_token: SecretStr | None = None
     lab_mcp_port: int = Field(default=8601, ge=1024, le=65535)
     lab_partner_db_path: str = "./data/lab_partner.db"
+    # http: the partner lab at LAB_MCP_URL (needs LAB_MCP_TOKEN); embedded: the mock lab inside
+    # the API process, in memory (single-service demo deployments); off: no labs.
+    lab_mode: Literal["http", "embedded", "off"] = "http"
 
     # Budgets (USD)
     monthly_llm_budget_usd: float = Field(default=20.0, ge=0)
@@ -128,6 +139,20 @@ class Settings(BaseSettings):
     @property
     def tz(self) -> ZoneInfo:
         return ZoneInfo(self.clinic_timezone)
+
+    @field_validator("database_url")
+    @classmethod
+    def _postgres_driver(cls, v: str) -> str:
+        """Render (and most hosts) give `postgres://` or `postgresql://` URLs; SQLAlchemy needs
+        the driver named: `postgresql+psycopg://`."""
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix) :]
+        return v
+
+    @property
+    def is_postgres(self) -> bool:
+        return self.database_url.startswith("postgresql")
 
     @field_validator("prompt_pins")
     @classmethod

@@ -94,8 +94,27 @@ def http_connect(url: str, token: str) -> Connect:
 
 
 def lab_port_for(settings: Settings) -> McpLabClient | None:
-    """The partner lab over HTTP, or None when no `LAB_MCP_TOKEN` is configured (labs off)."""
+    """The partner lab per `LAB_MODE`: over HTTP (needs `LAB_MCP_TOKEN`), embedded (the mock
+    lab in this process, in memory: a one-service demo), or None (labs off)."""
+    if settings.lab_mode == "off":
+        return None
+    if settings.lab_mode == "embedded":
+        return embedded_lab()
     token = settings.lab_mcp_token.get_secret_value() if settings.lab_mcp_token else ""
     if not token:
         return None
     return McpLabClient(http_connect(settings.lab_mcp_url, token))
+
+
+def embedded_lab() -> McpLabClient:
+    """The mock partner lab inside this process, seeded with the demo orders. It still runs
+    behind the real MCP protocol and the clinic's least-privilege client scopes."""
+    from netracare.domain.clock import SystemClock
+    from netracare.mcp.lab_server import CLINIC_CLIENT, build_lab_server
+    from netracare.mcp.lab_store import lab_engine, lab_sessions, seed_lab
+
+    factory = lab_sessions(lab_engine(":memory:"))
+    clock = SystemClock()
+    seed_lab(factory, clock.now_utc())
+    server = build_lab_server(factory, clock, bound=CLINIC_CLIENT)
+    return McpLabClient(lambda: server)

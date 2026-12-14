@@ -64,7 +64,9 @@ Each phase links to its detailed `task.md`. A phase box is ticked only when all 
   - [x] Booking agent on the MCP gateway (parity-gated), lab status + pickups in chat
   - [x] Five Agent Skills + registry validation; `mcp_access`, `lab_chat`, `booking_agent_offline_mcp` gates
   - [x] Tests, RETRO, commit `phase-6: ...`
-- [ ] **Phase 7 — Hardening & polish** → phase-7/task.md
+- [ ] **Phase 7 — Hardening & polish** → [phase-7/task.md](phase-7/task.md)
+  - [x] Planning docs written
+  - [x] Planning docs approved
 
 ## Corner-case tracker (assigned phase → eval in Phase 5)
 | Corner case | Implemented in | Eval'd in | Phase 5 suite |

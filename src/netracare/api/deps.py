@@ -98,6 +98,12 @@ def build_rag_components(state: Any) -> tuple[Embedder, VectorStore, Reranker | 
     """The app's embedder / vector store / reranker: injected (tests) or the production ones
     (fastembed + Chroma), created on first use so the API starts without loading models."""
     settings: Settings = state.settings
+    if not settings.rag_vectors and getattr(state, "rag_store", None) is None:
+        # BM25-only: no embedding model is loaded at all (saves ~180 MB on small instances).
+        from netracare.rag.embeddings import HashingEmbedder
+        from netracare.rag.vector_store import InMemoryVectorStore
+
+        state.rag_embedder, state.rag_store = HashingEmbedder(), InMemoryVectorStore()
     if getattr(state, "rag_embedder", None) is None or getattr(state, "rag_store", None) is None:
         from netracare.rag.ingest import build_components
 

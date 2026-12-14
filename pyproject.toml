@@ -32,6 +32,8 @@ dependencies = [
     "langgraph-checkpoint-sqlite==3.1.3",
     "mcp==2.3.0",
     "httpx2>=2.16.0",
+    "psycopg[binary]==3.3.10",
+    "langgraph-checkpoint-postgres==3.3.0",
 ]
 
 [project.scripts]
@@ -41,6 +43,8 @@ netracare-seed = "netracare.seed.__main__:main"
 dev = [
     "freezegun",
     "httpx2>=2.16.0",
+    "psycopg[binary]==3.3.10",
+    "langgraph-checkpoint-postgres==3.3.0",
     "mypy",
     "pre-commit",
     "pytest",
@@ -100,6 +104,7 @@ markers = [
     "live: calls real external services (LLM, Opik); opt-in",
     "db: uses a real SQLite database with migrations applied",
     "models: loads the real fastembed models (downloaded once into MODELS_CACHE_DIR)",
+    "postgres: needs a Postgres server (NETRACARE_TEST_PG_URL); skipped otherwise",
 ]
 
 [tool.coverage.run]

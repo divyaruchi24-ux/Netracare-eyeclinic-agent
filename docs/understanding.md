@@ -190,3 +190,4 @@ Rule: **agents → services → repositories → DB**. UI → API only. MCP tool
   - Labs in chat via rules and templates, never interpreted.
   - Five Agent Skills validated against the scopes.
   - New gates `mcp_access`, `lab_chat`, `booking_agent_offline_mcp`, and the red team extended.
+- **2026-12-14** - **Phase 7 plan approved:** Render free web services + Render Postgres (the app becomes Postgres-capable; SQLite stays for local and tests). Improvements 1, 6, 8, 5 and 10, plus consent capture. Also: a security review, a load test, the README and a demo script. Details in [phase-7/understanding.md](phase-7/understanding.md).

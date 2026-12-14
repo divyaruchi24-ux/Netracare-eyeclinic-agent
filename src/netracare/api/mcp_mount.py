@@ -65,6 +65,14 @@ def install_mcp(app: FastAPI) -> None:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Runs the MCP session manager. The SDK allows one run per manager, so each lifespan
     (e.g. several test clients, or a server restart in-process) gets a fresh server and app."""
+    if app.state.settings.rag_warmup_on_start:
+        import threading
+
+        from netracare.api.deps import retrieval_index_for
+
+        threading.Thread(
+            target=retrieval_index_for, args=(app.state,), name="rag-warmup", daemon=True
+        ).start()
     server = getattr(app.state, "mcp_server", None)
     if server is None:
         yield

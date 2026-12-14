@@ -43,6 +43,29 @@ jobs:
       # Checks that the pinned requirements install and run; model-backed tests run above.
       - run: pytest -m "not live and not models"
 
+  postgres:
+    # Phase 7: the deployment database. Migrations (incl. a model drift check), seed, the core
+    # API flows with the concurrent-booking race, and agent checkpoints across a restart.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s
+          --health-retries 10
+    env:
+      NETRACARE_TEST_PG_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - run: uv sync --frozen
+      - run: uv run pytest tests/integration/test_postgres.py -m postgres -p no:randomly
+
   evals-offline:
     # Deterministic evals: no secrets, fails the build on any regression vs evals/baselines.
     runs-on: ubuntu-latest
