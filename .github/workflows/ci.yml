@@ -4,11 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
-  # The live (Groq) suites + Opik mirror run on 1 January (when the Opik free quota is expected
-  # to reset) and on demand, not on every push: each run spends a large share of the free
-  # daily Groq quota (Phase 6 decisions, 2026-12-14).
+  # The live (Groq) suites + Opik mirror run ONCE, overnight on 1 Jan 2027 (when the Opik free
+  # quota is expected to reset), and on demand; never on push. Cron has no year, so the
+  # `live-gate` job below lets the scheduled run through only on 2027-01-01 (IST).
   schedule:
-    - cron: "30 2 1 1 *"   # 1 January, 02:30 UTC = 08:00 IST
+    - cron: "30 20 31 12 *"   # 20:30 UTC on 31 Dec = 02:00 IST on 1 Jan
   workflow_dispatch:
 
 jobs:
@@ -66,13 +66,30 @@ jobs:
           path: reports/evals/
           if-no-files-found: ignore
 
+  live-gate:
+    # Decides whether the live job runs: always for a manual run; for the schedule, only on
+    # 2027-01-01 in IST (a one-off; later runs are to be decided).
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - id: gate
+        run: |
+          today=$(TZ=Asia/Kolkata date +%F)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$today" = "2027-01-01" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "scheduled live run skipped ($today)"
+          fi
+
   evals-opik:
     # Mirrors experiments to Opik Cloud on main when the OPIK_API_KEY secret exists; also runs
     # the live (Groq) suites when GROQ_API_KEY is set: safety floors first, then quality and the
     # judge calibration. Non-blocking: the offline gate (incl. the adversarial red team) decides.
-    # Scheduled (1 January) or manual (Actions -> CI -> Run workflow) only, never on push.
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-    needs: evals-offline
+    # One-off on 1 Jan 2027 (see live-gate) or manual (Actions -> CI -> Run workflow); never on push.
+    if: needs.live-gate.outputs.run == 'true'
+    needs: [evals-offline, live-gate]
     runs-on: ubuntu-latest
     continue-on-error: true
     env:
