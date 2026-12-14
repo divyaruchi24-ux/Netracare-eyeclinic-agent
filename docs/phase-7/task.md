@@ -17,14 +17,14 @@ Paths are relative to the repo root. Verify each group with `.\scripts\dev.ps1 c
 - [x] CI job `postgres`: service container, migrations, the API + booking-race tests.
 
 ## T3. Deployment
-- [ ] `render.yaml`:
+- [x] `render.yaml`:
   - API web service: build `pip install -r requirements.txt`; pre-deploy `alembic upgrade head`; start `uvicorn --factory netracare.api.main:app_factory`; health check `/health`.
   - UI web service: `streamlit run`.
   - Database.
   - Env groups: secrets marked `sync: false`, set in the dashboard.
-- [ ] Production profile: `ENVIRONMENT=production` refuses default secrets (exists); `MCP_ALLOWED_HOSTS` and CORS from the Render hostnames; `LAB_MODE=embedded` runs the mock lab in-process for the demo.
-- [ ] `python -m netracare.seed --reset --summary` documented as the 30-day re-create step; UI "waking up" message on connection errors.
-- [ ] `docs/deploy.md`: click-by-click (create account, connect repo, Blueprint, paste secrets, first deploy, reseed, smoke test).
+- [x] Production profile: `ENVIRONMENT=production` refuses default secrets (exists); `MCP_ALLOWED_HOSTS` and CORS from the Render hostnames; `LAB_MODE=embedded` runs the mock lab in-process for the demo.
+- [x] `python -m netracare.seed --reset --summary` documented as the 30-day re-create step; UI "waking up" message on connection errors.
+- [x] `docs/deploy.md`: click-by-click (create account, connect repo, Blueprint, paste secrets, first deploy, reseed, smoke test).
 
 ## T4. Security review
 - [ ] `docs/security.md`: checklist (authn/z, sessions, secrets, injection, XSS in Streamlit markdown, CORS, headers, rate limits, size limits, dependencies, logging/PII, MCP rails, LLM-specific risks), each item → evidence (test / code) or fix.

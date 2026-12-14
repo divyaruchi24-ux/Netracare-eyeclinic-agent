@@ -94,7 +94,16 @@ def eye_fact_banner(client: ApiClient) -> None:
     st.caption(fact["disclaimer"])
 
 
+WAKING_UP = (
+    "The clinic server is waking up (the free hosting sleeps when idle). Please wait about a "
+    "minute and refresh the page."
+)
+
+
 def error_box(err: ApiError) -> None:
+    if err.code == "api_unreachable" or err.status in (502, 503, 504):
+        st.info(WAKING_UP, icon=":material/hourglass_top:")
+        return
     ref = f" (reference: `{err.request_id}`)" if err.request_id else ""
     st.error(f"{err.message}{ref}", title="Something went wrong", icon=":material/error:")
 

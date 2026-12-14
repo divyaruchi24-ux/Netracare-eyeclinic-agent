@@ -1,0 +1,81 @@
+# Render Blueprint for NetraCare (Phase 7): two free Python web services + free Postgres.
+# Native Python runtime (no Docker). Secrets are `sync: false`: you paste them in the Render
+# dashboard when you create the Blueprint (see docs/deploy.md). Never put a secret value here.
+databases:
+  - name: netracare-db
+    plan: free
+    databaseName: netracare
+    user: netracare
+    postgresMajorVersion: "17"
+
+services:
+  - type: web
+    name: netracare-api
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    autoDeployTrigger: checksPass   # deploy only after GitHub CI passes
+    buildCommand: >-
+      pip install -r requirements.txt && pip install --no-deps . &&
+      python -m netracare.rag.models download
+    # No shell or pre-deploy hook on free services: the bootstrap migrates, seeds an empty DB
+    # and syncs the KB (idempotent), then the API starts.
+    startCommand: >-
+      python -m netracare.deploy &&
+      uvicorn --factory netracare.api.main:app_factory --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.5"
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: netracare-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEED_DEFAULT_PASSWORD   # the demo logins' password: choose one, share with viewers
+        sync: false
+      - key: GROQ_API_KEY            # optional: without it everything runs on rules/fallbacks
+        sync: false
+      - key: OPIK_ENABLED
+        value: "false"
+      - key: OPIK_API_KEY
+        sync: false
+      - key: CORS_ORIGINS            # e.g. ["https://netracare-ui.onrender.com"]
+        sync: false
+      - key: MCP_PUBLIC_URL          # e.g. https://netracare-api.onrender.com/mcp
+        sync: false
+      - key: MCP_ALLOWED_HOSTS       # e.g. ["netracare-api.onrender.com"]
+        sync: false
+      - key: API_BASE_URL            # e.g. https://netracare-api.onrender.com
+        sync: false
+      - key: LAB_MODE
+        value: embedded
+      - key: RAG_WARMUP_ON_START
+        value: "true"
+      - key: RAG_VECTORS
+        value: "true"
+      - key: MODELS_CACHE_DIR
+        value: ./models
+      - key: CHROMA_PATH
+        value: ./data/chroma
+
+  - type: web
+    name: netracare-ui
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    autoDeployTrigger: checksPass
+    buildCommand: pip install -r requirements.txt && pip install --no-deps .
+    startCommand: >-
+      streamlit run src/netracare/ui/app.py --server.port $PORT --server.address 0.0.0.0
+      --server.headless true --browser.gatherUsageStats false
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.5"
+      - key: API_BASE_URL            # the API's public URL, e.g. https://netracare-api.onrender.com
+        sync: false

@@ -103,8 +103,13 @@ def test_empty_query(kb_factory: sessionmaker[Session]) -> None:
 
 
 def test_stale_store_falls_back_to_bm25_only(kb_factory: sessionmaker[Session]) -> None:
+    # With the Phase 7 self-heal off (a stale store is rebuilt from kb_chunks by default).
     idx = RetrievalIndex(
-        kb_factory, HashingEmbedder(), InMemoryVectorStore(), None, _settings()
+        kb_factory,
+        HashingEmbedder(),
+        InMemoryVectorStore(),
+        None,
+        _settings(rag_rebuild_on_stale=False),
     ).load()
     assert not idx.vectors_ok
     with pytest.raises(IndexStaleError):
@@ -122,7 +127,7 @@ def test_stale_store_with_reranker_still_has_confidence(
         HashingEmbedder(),
         InMemoryVectorStore(),
         OverlapReranker(),
-        _settings(rag_rerank=True),
+        _settings(rag_rerank=True, rag_rebuild_on_stale=False),
     ).load()
     r = idx.retrieve("parking and access")
     assert r.mode == "bm25_only" and r.confidence > 0

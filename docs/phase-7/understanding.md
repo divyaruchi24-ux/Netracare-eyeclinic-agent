@@ -137,3 +137,10 @@ You must create the Render account, connect the GitHub repo and paste the secret
   - **Lab:** `LAB_MODE=embedded` runs the mock lab in-process, still behind MCP and the clinic's scopes.
   - **Write locks:** no locking changes were needed. The partial unique index on held slots is what prevents double booking on Postgres (10-way race: one 201, nine 409s). `begin_write`'s `BEGIN IMMEDIATE` is SQLite-only, and Postgres row-level MVCC needs nothing extra there.
   - **CI:** a new `postgres` job runs a Postgres 17 service container (migrations + drift, seed, core flows, checkpoints).
+- 2026-12-14: **T3 done: deployment ready.**
+  - **Start-up:** free services have no shell or pre-deploy hook, so the API's start command runs `python -m netracare.deploy` first: migrate, seed **only an empty DB**, sync the KB rows (cheap embedder; real vectors are rebuilt by the API's startup warm-up). It is idempotent on SQLite and Postgres (a test, plus two runs on a fresh Postgres: 38 users and 77 chunks, then nothing new).
+  - **Files:** `render.yaml` (Blueprint: free Postgres 17 + two free Python web services; secrets `sync: false`; JWT secret generated; deploys only after CI passes), `docs/deploy.md` (click-by-click), and `scripts/smoke_deploy.py`.
+  - **Production rehearsal on local Postgres:** `ENVIRONMENT=production`, `postgres://` URL, embedded lab, startup warm-up and an empty Chroma dir. All 6 smoke checks pass, and `rag.vectors_rebuilt` fires at startup. The safety check rejected the dev-default demo password, as designed.
+  - **The UI** shows "waking up" instead of an error while a sleeping free service starts.
+  - **CI lesson:** a push without the full suite broke two blocking jobs. The self-heal changed the stale-store contract, and it also exposed a real bug: a *broken* (raising) store was "rebuilt" and reported healthy. Fixed: a broken store stays BM25-only; the two fallback tests now run with the self-heal off. From now on, the full suite runs before every push.
+  - **The actual Render deploy** needs your Render account (`docs/deploy.md` step 2). It is the one remaining T11 item that needs you.

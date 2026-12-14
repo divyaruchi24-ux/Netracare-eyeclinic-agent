@@ -262,6 +262,7 @@ class RetrievalIndex:
             state = s.get(KbIndexState, 1)
             doctors = [DoctorName(d.code, d.full_name) for d in s.scalars(select(Doctor))]
         fingerprint = state.fingerprint if state else None
+        store_broken = False
         try:
             vectors_ok = (
                 fingerprint is not None
@@ -271,7 +272,8 @@ class RetrievalIndex:
         except Exception as exc:  # a broken store must not take chat down
             log.warning("rag.vector_store_unavailable", error=type(exc).__name__)
             vectors_ok = False
-        if rows and not vectors_ok and fingerprint and self._rebuild_enabled():
+            store_broken = True  # never "rebuild" into a store that can't even be read
+        if rows and not vectors_ok and fingerprint and not store_broken and self._rebuild_enabled():
             vectors_ok = self._rebuild_vectors(rows, fingerprint)
         if rows and not vectors_ok:
             log.warning(
