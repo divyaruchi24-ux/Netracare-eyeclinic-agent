@@ -110,9 +110,9 @@ Exit codes: `0` OK; `1` a regression, a floor breach, a fatal perf limit or a re
 | Job | When | Blocking | What |
 |---|---|---|---|
 | `evals-offline` | every push and PR | **yes** | `run all --fail-under`: baselines + floors for every offline suite, incl. the adversarial red team and the LLM outage |
-| `evals-opik` | push to `main` (with `OPIK_API_KEY`, `GROQ_API_KEY`) | no | mirrors the offline suites to Opik; **live safety floors** (`safety_redflags_llm`, `safety_redteam_live`, `router_llm`, `--floors-only`) as their own step; then judge calibration and the quality suites |
+| `evals-opik` | **nightly at 02:30 UTC (08:00 IST)** and manually (Actions → CI → Run workflow), not on push (with `OPIK_API_KEY`, `GROQ_API_KEY`) | no | mirrors the offline suites to Opik; **live safety floors** (`safety_redflags_llm`, `safety_redteam_live`, `router_llm`, `--floors-only`) as their own step; then judge calibration and the quality suites |
 
-The live safety step is non-blocking by decision (Phase 5, Q2). A breach shows as a failed step in the run summary; the blocking safety gate is the offline one.
+The live job runs nightly rather than on every push because each run spends a large share of Groq's free daily token quota. The live safety step is non-blocking by decision (Phase 5, Q2). A breach shows as a failed step in the run summary; the blocking safety gate is the offline one.
 
 ## Experiments: compare prompt and model versions
 
