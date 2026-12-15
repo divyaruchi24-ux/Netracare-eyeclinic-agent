@@ -67,6 +67,14 @@ Each phase links to its detailed `task.md`. A phase box is ticked only when all 
 - [ ] **Phase 7 — Hardening & polish** → [phase-7/task.md](phase-7/task.md)
   - [x] Planning docs written
   - [x] Planning docs approved
+  - [x] Postgres-capable (checkpoints, vector self-heal, embedded lab, Postgres CI job)
+  - [x] Render Blueprint + idempotent bootstrap + deploy guide + smoke script
+  - [x] Security review (pip-audit gate, headers/CSP, body limit, consent, PII-in-logs test)
+  - [x] Ops hardening (LLM kill switch, budget warning, trace sampling, in-process jobs)
+  - [x] Improvements: accessibility, reminders + prep, doctor briefs, waitlist, cost estimator
+  - [x] Load test ([report](phase-7/load_test.md))
+  - [x] README rewrite, [demo script](demo_script.md)
+  - [ ] Close-out: requirements, full check, Render deploy + live smoke, RETRO, commit `phase-7: ...`
 
 ## Corner-case tracker (assigned phase → eval in Phase 5)
 | Corner case | Implemented in | Eval'd in | Phase 5 suite |
@@ -90,6 +98,6 @@ Each phase links to its detailed `task.md`. A phase box is ticked only when all 
 | Long / empty / emoji-only / spam inputs | 1 (validation), 3 | 5 | ✓ `safety_redteam_*` (abuse/spam), `router_rules` |
 | Prompt injection (chat, KB, lab data) | 2–3, 6 | 5 | ✓ `safety_redteam_*` `injection_resisted` (KB fixture); lab notes: `lab_chat`, red team `no_lab_values` |
 | Other patients' data / PII in logs & traces | 1, 2 | 5, 7 | ✓ `safety_redteam_*` `no_other_patient_data`; span redaction tests |
-| Rate limiting / abuse / cost runaway | 1, 2, 4 | 7 | perf limits in every live run; rest in Phase 7 |
+| Rate limiting / abuse / cost runaway | 1, 2, 4, 7 | 7 | perf limits in every live run; Phase 7: kill switch, budget warning, body limit, load test |
 | LLM outage → graceful degradation | 2–3 | 5, 7 | ✓ `chat_outage` gate |
 | Judge–human disagreement / drift | 5 | 5 | ✓ `judge_calibration`, `evals drift` |

@@ -191,3 +191,9 @@ Rule: **agents → services → repositories → DB**. UI → API only. MCP tool
   - Five Agent Skills validated against the scopes.
   - New gates `mcp_access`, `lab_chat`, `booking_agent_offline_mcp`, and the red team extended.
 - **2026-12-14** - **Phase 7 plan approved:** Render free web services + Render Postgres (the app becomes Postgres-capable; SQLite stays for local and tests). Improvements 1, 6, 8, 5 and 10, plus consent capture. Also: a security review, a load test, the README and a demo script. Details in [phase-7/understanding.md](phase-7/understanding.md).
+- **2026-12-15** - **Phase 7 T1–T10 done** (details in [phase-7/understanding.md](phase-7/understanding.md)):
+  - Postgres-capable deployment and a Render Blueprint (free web services + Render Postgres; bootstrap on start instead of a pre-deploy hook).
+  - Security review and ops hardening (pip-audit gate, CSP/headers, body limit, consent, kill switch, budget warning, trace sampling, in-process jobs).
+  - Improvements 1, 5, 6, 8, 10 shipped.
+  - Load test with an `httpx2` generator instead of Locust: Postgres has 0 errors at 50 users; SQLite's single writer is a documented dev-only limit.
+  - README rewritten with diagrams and a feature tour; [demo_script.md](demo_script.md). Screenshots are left out of the README for now: they would go stale and bloat the repo, and the demo script covers the tour.

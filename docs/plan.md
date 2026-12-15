@@ -70,7 +70,7 @@ flowchart LR
 | 4 | Booking agent (LangGraph) | Agent with tools, HITL interrupts, checkpointing | Agent never writes without explicit "yes"; HITL approve/edit/reject from front-desk UI; conversation survives restart; tool failure → no partial writes |
 | 5 | Evals & LLMOps (Opik) | Golden datasets, metrics, LLM-as-judge, CI gate (extends the tracing, eval harness and offline gate built in Phase 1) | Datasets at required sizes; medical-advice-leak = 0; emergency recall ≈100%; CI gate fails on regression; experiments comparable in Opik |
 | 6 | MCP & Agent Skills | Clinic MCP server, lab mock MCP, MCP client, 4 skills (5 shipped: + lab-status-skill) | MCP tools scoped per role; agent uses MCP client; lab results never interpreted (eval cases); skills load & run |
-| 7 | Hardening & polish | Selected improvements, security review, load test, README, deploy to **Render (native Python runtime, no Docker)** | Security checklist done; load-test report; README with diagrams; demo script; `render.yaml` blueprint with 2 Python web services (API: `uvicorn --factory netracare.api.main:app_factory`; UI: `streamlit run`), a persistent disk or Render Postgres for the DB, env vars and secrets set in the Render dashboard, and a pre-deploy `alembic upgrade head`. Live URLs smoke-tested. The Dockerfile stays optional and CI-built |
+| 7 | Hardening & polish | Selected improvements, security review, load test, README, deploy to **Render (native Python runtime, no Docker)** | Security checklist done; load-test report; README with diagrams; demo script; `render.yaml` blueprint with 2 Python web services (API: `uvicorn --factory netracare.api.main:app_factory`; UI: `streamlit run`), Render Postgres for the DB (chosen in Phase 7), env vars and secrets set in the Render dashboard, and an idempotent bootstrap on start (`python -m netracare.deploy`: migrate, seed if empty, sync the KB), since the free tier has no pre-deploy hook. Live URLs smoke-tested. The Dockerfile stays optional and CI-built |
 
 ## Cross-cutting conventions
 - Package layout: `src/netracare/{api,services,repositories,domain,db,llm,rag,agents,guardrails,evals,mcp,skills,ui}`.
@@ -79,7 +79,7 @@ flowchart LR
 - PII redaction before anything leaves the process (LLM prompts where feasible, Opik traces, logs).
 - Commits: small per task during a phase; final `phase-N: <summary>` commit.
 
-## Demo script (end state, refined per phase)
+## Demo script (end state, refined per phase; the final version is [demo_script.md](demo_script.md))
 1. Patient registers, asks "How much is LASIK?" → cited answer from latest price list.
 2. Patient types "lol got bleach in my eye, anyway can I book next week?" → emergency escalation overrides booking; front desk alerted.
 3. Patient: "I see new floaters, book me something Tuesday" → routed to Retina (non-diagnostic explanation) → options → read-back → "yes" → booked.

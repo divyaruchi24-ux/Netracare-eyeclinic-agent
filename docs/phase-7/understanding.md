@@ -174,3 +174,8 @@ You must create the Render account, connect the GitHub repo and paste the secret
   - **Deviation:** an async `httpx2` load generator (`tests/load/loadtest.py`) instead of Locust. It does the same job (weighted scenarios, a ramp, p50/p95/p99 and errors per endpoint) without adding gevent and Flask to the dependency-audit surface.
   - **Postgres:** 10 → 25 → 50 users with **0 errors**; about 58 req/s on one laptop worker, CPU-bound (latency grows evenly once saturated). Estimate for Render free (0.1 CPU): about 5 req/s.
   - **SQLite:** single-writer contention. Chat writes return `503 database_busy` from 10 users, and at 50 users everything queues at the 10 s busy timeout. Accepted: SQLite is for development only, and the deployment is Postgres. Listed under limitations.
+- 2026-12-15: **T10 done: README and demo script.**
+  - The README is rewritten: feature tour by role, three Mermaid diagrams (architecture, one chat turn, preview → confirm), safety design, results, quick start, deployment, limitations and a docs map.
+  - [demo_script.md](../demo_script.md): 14 shots in about 8 minutes, with seeded logins and fallbacks.
+  - **Deviation:** no screenshots in the README. They go stale with every UI change and add binary weight to the repo; the demo script covers the tour. They can be added from the live deployment later if wanted.
+  - The coverage figure stays out of the README until T11 measures it.

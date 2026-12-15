@@ -52,9 +52,9 @@ Paths are relative to the repo root. Verify each group with `.\scripts\dev.ps1 c
 - [x] `docs/phase-7/load_test.md`: setup, users/ramp, p50/p95/p99 and error rate per scenario, bottlenecks found and fixes.
 
 ## T10. Polish
-- [ ] README rewrite (diagrams, tour with screenshots, results, limitations).
-- [ ] `docs/demo_script.md` (shot list, timings, lines).
-- [ ] Global docs (task.md tracker, plan, understanding).
+- [x] README rewrite (diagrams, tour, results, limitations; screenshots dropped, see Decisions Log).
+- [x] `docs/demo_script.md` (shot list, timings, lines).
+- [x] Global docs (task.md tracker, plan, understanding).
 
 ## T11. Close-out
 - [ ] Requirements re-exported; clean-venv install + `pip check`; `pip-audit`.
