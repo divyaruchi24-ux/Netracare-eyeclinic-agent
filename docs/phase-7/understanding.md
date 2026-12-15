@@ -178,4 +178,4 @@ You must create the Render account, connect the GitHub repo and paste the secret
   - The README is rewritten: feature tour by role, three Mermaid diagrams (architecture, one chat turn, preview → confirm), safety design, results, quick start, deployment, limitations and a docs map.
   - [demo_script.md](../demo_script.md): 14 shots in about 8 minutes, with seeded logins and fallbacks.
   - **Deviation:** no screenshots in the README. They go stale with every UI change and add binary weight to the repo; the demo script covers the tour. They can be added from the live deployment later if wanted.
-  - The coverage figure stays out of the README until T11 measures it.
+  - Coverage (97%, measured in T11) is in the README.

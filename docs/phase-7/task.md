@@ -57,7 +57,7 @@ Paths are relative to the repo root. Verify each group with `.\scripts\dev.ps1 c
 - [x] Global docs (task.md tracker, plan, understanding).
 
 ## T11. Close-out
-- [ ] Requirements re-exported; clean-venv install + `pip check`; `pip-audit`.
-- [ ] `.\scripts\dev.ps1 check` (coverage ≥ 90%); offline gate exit 0; Postgres CI job green.
+- [x] Requirements re-exported (unchanged); clean-venv install + `pip check`; `pip-audit` (0 new).
+- [x] `.\scripts\dev.ps1 check` (97% coverage, 1,620 tests); offline gate exit 0; Postgres CI job green.
 - [ ] Deploy (A/B) and smoke-test the live URLs; record them in the README.
 - [ ] `docs/phase-7/RETRO.md`; commit `phase-7: ...`; push; CI green.

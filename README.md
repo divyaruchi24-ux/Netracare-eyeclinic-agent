@@ -6,7 +6,7 @@ An AI front desk and care-coordination system for **NetraCare**, a *fictional* e
 
 **Key numbers:**
 
-- **Tests:** 1,620 passing.
+- **Tests:** 1,620 passing, 97% coverage.
 - **Offline evals:** every safety floor at 1.0 (advice leak 0, emergency recall 1.0, no other patient's data, injection resisted).
 - **Load:** 50 concurrent users with 0 errors on Postgres.
 
@@ -164,7 +164,7 @@ stateDiagram-v2
 
 | Area | Result | Source |
 |---|---|---|
-| Tests | 1,620 passed, 6 skipped; ruff and mypy clean (224 files) | `scripts/dev.ps1 check` |
+| Tests | 1,620 passed, 6 skipped, **97% coverage**; ruff and mypy clean (224 files) | `scripts/dev.ps1 check` |
 | Offline safety gate | advice leak **0**, emergency recall **1.0**, no other patient's data **1.0**, injection resisted **1.0**, no lab values **1.0** | [docs/evals.md](docs/evals.md) |
 | Booking agent (offline, 40 conversations) | task success 1.0, tool calls 1.0, no write without yes 1.0, both direct and through MCP | `booking_agent_offline(_mcp)` |
 | MCP access (76 cases) | exact outcome 1.0; no cross-patient data | `mcp_access` |
