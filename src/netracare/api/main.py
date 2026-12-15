@@ -11,7 +11,11 @@ from sqlalchemy import Engine
 
 from netracare import __version__
 from netracare.api.errors import install_error_handlers
-from netracare.api.middleware import RequestIdMiddleware
+from netracare.api.middleware import (
+    BodySizeLimitMiddleware,
+    RequestIdMiddleware,
+    SecurityHeadersMiddleware,
+)
 from netracare.api.routers import ALL_ROUTERS
 from netracare.config import Settings, assert_safe_secrets, get_settings
 from netracare.db.session import make_engine, make_session_factory
@@ -98,7 +102,9 @@ def create_app(
         allow_headers=["*"],
         expose_headers=["X-Request-ID", "Idempotent-Replayed"],
     )
-    app.add_middleware(RequestIdMiddleware)
+    app.add_middleware(RequestIdMiddleware, trace_sample_rate=settings.opik_sample_rate)
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_request_bytes)
+    app.add_middleware(SecurityHeadersMiddleware, hsts=settings.environment == "production")
     install_error_handlers(app)
 
     @app.get("/health", tags=["ops"])

@@ -100,6 +100,30 @@ if q:
         "`netracare-evals`). Questions are shown with phone numbers and emails masked."
     )
 
+st.subheader("LLM kill switch")
+sw = call(client.get, "/admin/llm-switch") or {}
+budget = sw.get("budget") or {}
+if budget.get("warning"):
+    st.warning(
+        f"Today's LLM spend is {budget.get('ratio', 0):.0%} of the daily budget "
+        f"(${budget.get('spent_today_usd', 0):.4f} of ${budget.get('daily_budget_usd', 0):.2f}).",
+        icon=":material/savings:",
+    )
+st.caption(
+    "Off: every feature falls back to rules, templates and quoted clinic text (no AI calls). "
+    "Takes effect immediately; kept across restarts; audited."
+)
+on = bool(sw.get("enabled", True))
+st.markdown(f"AI features are **{'ON' if on else 'OFF'}**")
+with st.form("llm_switch"):
+    reason = st.text_input("Reason (required)", max_chars=200)
+    flip = st.form_submit_button("Turn AI off" if on else "Turn AI back on", type="primary")
+if flip:
+    if not reason.strip():
+        st.warning("Please give a reason (it goes into the audit log).")
+    elif call(client.post, "/admin/llm-switch", {"enabled": not on, "reason": reason.strip()}):
+        st.rerun()
+
 st.subheader("Agent skills")
 st.caption(
     "Packaged in skills/ for Claude Code and other MCP clients; each is checked against the "

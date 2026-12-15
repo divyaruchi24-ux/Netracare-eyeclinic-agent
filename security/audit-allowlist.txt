@@ -1,0 +1,56 @@
+# Accepted dependency advisories (Phase 7 security review). Format: <package> <id>  # reason
+# Review by 2027-03-31. A NEW advisory not listed here fails CI (scripts/audit_deps.py).
+
+# chromadb 1.5.9: Chroma SERVER flaws (HTTP API, auth providers). NetraCare embeds Chroma in-process (PersistentClient) and never runs or exposes a Chroma server.
+chromadb PYSEC-2026-311
+chromadb PYSEC-2026-3813
+chromadb PYSEC-2026-3814
+chromadb PYSEC-2026-3815
+
+# filelock 3.32.7: Local races in FileLock/ReadWriteLock needing write access to the lock directory. Used only indirectly (model download at build time, litellm). Capped below 4.x by opik -> litellm<1.106 -> filelock<4; re-check when opik relaxes the pin.
+filelock CVE-2026-112907
+filelock CVE-2026-112908
+filelock CVE-2026-112909
+filelock CVE-2026-112910
+filelock CVE-2026-112911
+filelock CVE-2026-112912
+filelock CVE-2026-112913
+filelock CVE-2026-112915
+filelock CVE-2026-112935
+filelock CVE-2026-112936
+filelock CVE-2026-112938
+filelock CVE-2026-112939
+filelock CVE-2026-112940
+filelock CVE-2026-144333
+filelock CVE-2026-144334
+filelock CVE-2026-144335
+filelock CVE-2026-144336
+filelock CVE-2026-144338
+filelock CVE-2026-144339
+filelock CVE-2026-144340
+filelock CVE-2026-144342
+filelock CVE-2026-144352
+filelock CVE-2026-144353
+filelock CVE-2026-144381
+filelock CVE-2026-144382
+filelock CVE-2026-144383
+filelock CVE-2026-144384
+filelock CVE-2026-144385
+filelock CVE-2026-144386
+filelock CVE-2026-144387
+filelock CVE-2026-144388
+filelock CVE-2026-144389
+filelock CVE-2026-144391
+filelock CVE-2026-144392
+filelock CVE-2026-144393
+filelock CVE-2026-144394
+filelock CVE-2026-144395
+filelock CVE-2026-144403
+filelock CVE-2026-144404
+filelock CVE-2026-144405
+
+# orjson 3.13.0: Memory-safety bugs with crafted input; no fixed release yet. Not called by NetraCare code (transitive: chromadb, langgraph, langsmith). Re-check for a fixed release.
+orjson PYSEC-2026-4403
+orjson PYSEC-2026-4404
+orjson PYSEC-2026-4405
+orjson PYSEC-2026-4406

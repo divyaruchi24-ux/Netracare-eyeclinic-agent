@@ -42,7 +42,7 @@ def test_navigation_per_role() -> None:
         "Messages",
     ]
     assert "Chat handoffs" in _titles("front_desk") and "Knowledge base" in _titles("admin")
-    assert _titles("doctor") == ["My schedule", "Visit notes", "Lab tests"]
+    assert _titles("doctor") == ["My schedule", "Visit notes", "Visit briefs", "Lab tests"]
     assert "Lab tests" in _titles("front_desk")
     assert "Alerts" in _titles("front_desk") and "AI usage & quality" in _titles("admin")
     assert "Approvals" in _titles("front_desk") and "Audit log" not in _titles("front_desk")
@@ -166,6 +166,7 @@ def test_api_client_logout_and_register(api_for: Callable[[str | None], ApiClien
         password="Str0ng-pass!",
         full_name="UI New",
         dob="1991-02-03",
+        accept_privacy_notice=True,
     )
     assert me["role"] == "patient" and api.is_authenticated
     api.logout()

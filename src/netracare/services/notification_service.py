@@ -51,6 +51,13 @@ TEMPLATES: dict[str, str] = {
         "contact you about next steps."
     ),
     "lab_pickup_scheduled": "Your sample pickup for {test} is booked for {when}.",
+    "reminder_week": ("Your appointment with {doctor} is on {when}. Please prepare early: {prep}"),
+    "reminder_day": "Reminder: your appointment with {doctor} is tomorrow, {when}. {prep}",
+    "reminder_hours": "Your appointment with {doctor} is soon, at {when}. {prep}",
+    "waitlist_offer": (
+        "A time has opened up with {doctor} on {when}. Accept it in the app within {hours} hours "
+        "(My appointments, Waitlist) or it goes to the next person."
+    ),
     "visit_summary_ready": (
         "{doctor} has shared a summary of your visit on {when}. You can read it under "
         "My appointments."

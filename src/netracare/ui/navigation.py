@@ -72,6 +72,12 @@ DOCTOR = [
         ":material/edit_note:",
         "Turn your notes into a patient summary draft; review, edit and approve.",
     ),
+    PageSpec(
+        "doctor_briefs.py",
+        "Visit briefs",
+        ":material/assignment_ind:",
+        "Before each visit: the patient's reason, red-flag history, prior visits, lab statuses.",
+    ),
     LABS,
 ]
 FRONT_DESK = [
@@ -99,6 +105,12 @@ FRONT_DESK = [
         "Approvals",
         ":material/rule:",
         "Bookings and changes waiting for front-desk approval, overdue first.",
+    ),
+    PageSpec(
+        "frontdesk_waitlist.py",
+        "Waitlist",
+        ":material/hourglass_top:",
+        "Patients waiting for a time; offer them freed-up slots.",
     ),
     PageSpec(
         "frontdesk_walk_in.py",

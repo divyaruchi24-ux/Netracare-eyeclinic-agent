@@ -144,3 +144,29 @@ You must create the Render account, connect the GitHub repo and paste the secret
   - **The UI** shows "waking up" instead of an error while a sleeping free service starts.
   - **CI lesson:** a push without the full suite broke two blocking jobs. The self-heal changed the stale-store contract, and it also exposed a real bug: a *broken* (raising) store was "rebuilt" and reported healthy. Fixed: a broken store stays BM25-only; the two fallback tests now run with the self-heal off. From now on, the full suite runs before every push.
   - **The actual Render deploy** needs your Render account (`docs/deploy.md` step 2). It is the one remaining T11 item that needs you.
+- 2026-12-14: **T4 done: security review** (`docs/security.md`, evidence per control).
+  - **Dependency audit:** 48 advisories in 3 transitive packages, all **accepted with reasons**:
+    - `chromadb`: server-only flaws, and we embed it;
+    - `filelock`: local lock races; it can't be upgraded, because `opik` pins `litellm<1.106`, which pins `filelock<4`;
+    - `orjson`: no fixed release; not called by our code.
+
+    New gate `scripts/audit_deps.py` in CI: any advisory not in `security/audit-allowlist.txt` fails the build, and fixed ones are reported for removal.
+  - **New controls:** security headers on every response (strict CSP, relaxed for `/docs`; HSTS in production); a 1 MB request body limit (Content-Length and streamed bytes; FastAPI turned a mid-stream error into a 400, so the body is buffered up to the limit and replayed); **consent required by the API** at registration, with the notice version in the audit log (a deviation from the planned `consents` table: the immutable audit log already is the record); a PII-in-logs test at DEBUG level.
+  - **Code review:** raw SQL only as fixed constants; no HTML rendering of untrusted text.
+- 2026-12-14: **T5 done: ops hardening.**
+  - **Runtime LLM kill switch:** `GET/POST /admin/llm-switch` (admin, reason required) plus a toggle on the AI usage & quality page. Off means every feature gets the disabled provider and falls back (tested: a chat turn makes zero LLM calls). The state lives in the audit log (the latest `admin.llm_switch` event), so it survives restarts and redeploys and is attributed. No new table.
+  - **Budget warning:** at `BUDGET_WARN_RATIO` (0.8) of the daily budget, a `llm.budget_warning` log line once per day, plus an admin banner.
+  - **Trace sampling:** `OPIK_SAMPLE_RATE`, decided once per HTTP request from the request id (a request is traced whole or not at all); jobs and evals are always traced; 0.1 on Render.
+  - **Faster tests:** a cheaper scrypt work factor for hashes created in tests. Verification uses the cost stored in each hash, so production is unchanged.
+- 2026-12-15: **T6–T8 done: the five improvements**, all deterministic (no Groq quota).
+  - **#10 cost estimator:** `GET /estimate/catalog` and `GET /estimate`, public. Prices come from the **current** price-list chunks (a test proves the superseded 2025 price never appears); per-eye × eyes; insurers from the insurance document; coverage worded only as the KB words it; every response carries an "estimate only" disclaimer. A panel on Book a visit.
+  - **#6 reminders and prep:** week-ahead (only when early prep is needed: the contact-lens pause), 24 h and 2 h reminders through the outbox, idempotent per appointment and kind, confirmed visits only. Prep text comes from the KB prep docs (dilation → driver and sunglasses; surgery consults and cornea → lens pause).
+  - **Background jobs:** Render's free tier has no cron, so `JOBS_INTERVAL_MIN` (15 on Render, 0 locally) runs reminders, overdue notices and the lab sync in an API daemon thread, each job isolated.
+  - **#8 doctor briefs:** `GET /doctors/me/briefs?day=` plus a Visit briefs page. The patient-reported reason is labelled as such; red flags as levels, codes and dates only; prior visits; no-shows; lab statuses; approval reasons. Own appointments only.
+  - **#5 waitlist:** migration 0007 `waitlist_entries`. Patients join (doctor or specialty, date range); the front desk sees matching free times and clicks Offer (the staff approval, notified, held 2 h); the patient accepts and the booking goes through `BookingService`. An expired offer or a slot taken meanwhile puts the entry **back in line**: the error keeps that change (`commit=True`), a bug caught by the tests. Blank `doctor_id` means any doctor of the specialty (a foreign-key error caught by the tests).
+  - **#1 accessibility:**
+    - native light and dark themes, both **≥ 7:1 (WCAG AAA)** for body text, enforced by a test;
+    - a larger-text toggle (static CSS, requested by the improvement);
+    - read-aloud through the browser's speech synthesis, via a constant script that reads the latest reply already on the page (no untrusted text in JavaScript, per the Streamlit docs' warning).
+
+    Verified in the real runtime with Streamlit's agent API: app ready, toggles applied, clean console. Preferences last for the browser session; per-user persistence is a carry-over.

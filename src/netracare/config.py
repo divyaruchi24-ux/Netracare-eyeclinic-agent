@@ -30,6 +30,18 @@ class Settings(BaseSettings):
     refresh_token_days: int = Field(default=7, ge=1, le=90)
     api_base_url: str = "http://localhost:8000"
     cors_origins: list[str] = ["http://localhost:8501"]
+    # Phase 7: largest accepted request body (chat messages are capped far lower in the app).
+    max_request_bytes: int = Field(default=1_000_000, ge=10_000)
+    # Version of the privacy summary + AI-assistant notice patients accept at registration.
+    consent_notice_version: str = "2026-12"
+    # Share of HTTP requests traced to Opik (1.0 locally; lower in production: the free Opik
+    # account allows 25,000 spans). Jobs and eval runs are always traced.
+    opik_sample_rate: float = Field(default=1.0, ge=0, le=1)
+    # Warn (log + admin banner) when today's LLM spend reaches this share of the daily budget.
+    budget_warn_ratio: float = Field(default=0.8, gt=0, le=1)
+    # Run reminders, overdue notices and the lab sync inside the API every N minutes (0 = off;
+    # Render's free tier has no cron jobs). Only one instance should run them.
+    jobs_interval_min: float = Field(default=0, ge=0)
 
     # LLM (Groq)
     groq_api_key: SecretStr | None = None

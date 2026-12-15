@@ -73,6 +73,22 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         threading.Thread(
             target=retrieval_index_for, args=(app.state,), name="rag-warmup", daemon=True
         ).start()
+    scheduler = None
+    if app.state.settings.jobs_interval_min > 0:
+        from netracare.scheduler import JobScheduler
+
+        scheduler = JobScheduler(app.state, app.state.settings.jobs_interval_min)
+        scheduler.start()
+    try:
+        async with _mcp_session(app):
+            yield
+    finally:
+        if scheduler is not None:
+            scheduler.stop()
+
+
+@asynccontextmanager
+async def _mcp_session(app: FastAPI) -> AsyncIterator[None]:
     server = getattr(app.state, "mcp_server", None)
     if server is None:
         yield

@@ -9,6 +9,10 @@ anyio==4.16.0
     #   langsmith
 ast-serialize==0.13.1
     # via mypy
+boolean-py==5.0
+    # via license-expression
+cachecontrol==0.15.0
+    # via pip-audit
 certifi==2026.10.23
     # via
     #   httpcore
@@ -23,12 +27,17 @@ colorama==0.4.6 ; sys_platform == 'win32'
     # via pytest
 coverage==7.17.2
     # via pytest-cov
+cyclonedx-python-lib==11.14.0
+    # via pip-audit
+defusedxml==0.7.1
+    # via py-serializable
 distlib==0.4.4
     # via virtualenv
 distro==1.9.0
     # via langsmith
 filelock==3.32.7
     # via
+    #   cachecontrol
     #   python-discovery
     #   virtualenv
 freezegun==1.5.5
@@ -71,8 +80,16 @@ langsmith==0.15.0
     # via langchain-core
 librt==0.16.0 ; platform_python_implementation != 'PyPy'
     # via mypy
+license-expression==30.4.4
+    # via cyclonedx-python-lib
+markdown-it-py==4.3.0
+    # via rich
+mdurl==0.1.2
+    # via markdown-it-py
 meteorjson==3.13.0
     # via langgraph-checkpoint-postgres
+msgpack==1.2.4
+    # via cachecontrol
 mypy==2.4.1
 mypy-extensions==1.2.0
     # via mypy
@@ -82,16 +99,29 @@ orjson==3.13.0 ; platform_python_implementation != 'PyPy'
     # via langsmith
 ormsgpack==1.13.1
     # via langgraph-checkpoint
+packageurl-python==0.17.6
+    # via cyclonedx-python-lib
 packaging==26.3
     # via
     #   langchain-core
     #   langsmith
+    #   pip-audit
+    #   pip-requirements-parser
     #   pytest
     #   virtualenv
 pathspec==1.1.1
     # via mypy
+pip==26.3.1
+    # via pip-api
+pip-api==0.0.35
+    # via pip-audit
+pip-audit==2.10.1
+pip-requirements-parser==32.0.1
+    # via pip-audit
 platformdirs==4.14.5
-    # via virtualenv
+    # via
+    #   pip-audit
+    #   virtualenv
 pluggy==1.7.0
     # via
     #   pytest
@@ -103,6 +133,8 @@ psycopg-binary==3.3.10 ; implementation_name != 'pypy'
     # via psycopg
 psycopg-pool==3.3.4
     # via langgraph-checkpoint-postgres
+py-serializable==2.2.0
+    # via cyclonedx-python-lib
 pydantic==2.14.3
     # via
     #   langchain-core
@@ -110,7 +142,11 @@ pydantic==2.14.3
 pydantic-core==2.50.4
     # via pydantic
 pygments==2.21.0
-    # via pytest
+    # via
+    #   pytest
+    #   rich
+pyparsing==3.3.3
+    # via pip-requirements-parser
 pytest==9.2.0
     # via pytest-cov
 pytest-cov==7.1.0
@@ -124,17 +160,27 @@ pyyaml==6.0.3
     #   pre-commit
 requests==2.34.2
     # via
+    #   cachecontrol
     #   langsmith
+    #   pip-audit
     #   requests-toolbelt
 requests-toolbelt==1.0.0
     # via langsmith
+rich==15.0.0
+    # via pip-audit
 ruff==0.17.4
 six==1.17.0
     # via python-dateutil
 sniffio==1.3.1
     # via langsmith
+sortedcontainers==2.4.0
+    # via cyclonedx-python-lib
 tenacity==9.2.1
     # via langchain-core
+tomli==2.5.0
+    # via pip-audit
+tomli-w==1.2.0
+    # via pip-audit
 truststore==0.10.5 ; sys_platform != 'emscripten'
     # via
     #   httpcore2
@@ -144,6 +190,7 @@ types-requests==2.33.0.20261030
 typing-extensions==4.16.0
     # via
     #   anyio
+    #   cyclonedx-python-lib
     #   httpx2
     #   langchain-core
     #   langchain-protocol

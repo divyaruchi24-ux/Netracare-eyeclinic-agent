@@ -9,6 +9,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from netracare.ui import accessibility
 from netracare.ui.components import DISCLAIMER, eye_fact_banner
 from netracare.ui.navigation import pages_for
 from netracare.ui.state import get_client
@@ -34,6 +35,7 @@ nav = st.navigation(
 
 with st.sidebar:
     st.markdown("### :material/visibility: NetraCare")
+    accessibility.settings_panel()
     if client.is_authenticated and client.me:
         who, what = client.me["display_name"], client.me["role"].replace("_", " ")
         st.caption(f"Signed in as **{who}** · {what}")
@@ -41,6 +43,7 @@ with st.sidebar:
             client.logout()
             st.rerun()
 
+accessibility.apply()
 eye_fact_banner(client)
 st.title(nav.title)
 nav.run()

@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Request, status
 from pydantic import AwareDatetime, EmailStr
 from sqlalchemy import select
 
@@ -294,3 +294,57 @@ def skills(user: AdminUserDep) -> list[SkillOut]:
     from netracare.skills.registry import load_skills
 
     return [SkillOut(**s.summary()) for s in load_skills()]
+
+
+class LlmSwitchIn(Schema):
+    enabled: bool
+    reason: ShortText
+
+
+class LlmSwitchOut(Schema):
+    enabled: bool
+    changed_at: datetime | None = None
+    changed_by: str | None = None
+    reason: str | None = None
+    budget: dict[str, Any]
+
+
+def _switch_out(
+    request: Request, db: DbSession, clock: ClockDep, settings: SettingsDep
+) -> LlmSwitchOut:
+    from netracare.llm.budget import BudgetGuard
+    from netracare.services.llm_switch import current
+
+    st = current(db)
+    return LlmSwitchOut(
+        enabled=st.enabled,
+        changed_at=st.changed_at,
+        changed_by=st.changed_by,
+        reason=st.reason,
+        budget=BudgetGuard(db, clock, settings).status(),
+    )
+
+
+@router.get("/admin/llm-switch")
+def llm_switch(
+    request: Request, user: AdminUserDep, db: DbSession, clock: ClockDep, settings: SettingsDep
+) -> LlmSwitchOut:
+    """The runtime LLM kill switch and today's spend against the daily budget."""
+    return _switch_out(request, db, clock, settings)
+
+
+@router.post("/admin/llm-switch")
+def set_llm_switch(
+    body: LlmSwitchIn,
+    request: Request,
+    user: AdminUserDep,
+    db: DbSession,
+    clock: ClockDep,
+    settings: SettingsDep,
+) -> LlmSwitchOut:
+    """Turn every LLM call off (or back on) at once; audited, survives restarts."""
+    from netracare.services.llm_switch import set_enabled
+
+    set_enabled(db, user, body.enabled, body.reason)
+    request.app.state.llm_switch_enabled = body.enabled
+    return _switch_out(request, db, clock, settings)

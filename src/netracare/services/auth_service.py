@@ -39,6 +39,7 @@ class RegisterPatient:
     full_name: str
     dob: date
     phone: str | None = None
+    accept_privacy_notice: bool = False
 
 
 @dataclass(frozen=True)
@@ -79,6 +80,11 @@ class AuthService:
 
     # -- commands ----------------------------------------------------------------------------
     def register_patient(self, cmd: RegisterPatient) -> TokenPair:
+        if not cmd.accept_privacy_notice:
+            raise ValidationAppError(
+                "consent_required",
+                "please agree to the privacy summary and the AI-assistant notice to register",
+            )
         email = cmd.email.strip().lower()
         today = clinic_today(self.clock, self.settings.tz)
         if cmd.dob > today:
@@ -108,7 +114,17 @@ class AuthService:
         self.s.add(patient)
         self.s.flush()
         self.audit.record(
-            user.id, "auth.register", "user", user.id, after={"patient_id": patient.id}
+            user.id,
+            "auth.register",
+            "user",
+            user.id,
+            after={
+                "patient_id": patient.id,
+                "consent": {
+                    "notice_version": self.settings.consent_notice_version,
+                    "at": now.isoformat(),
+                },
+            },
         )
         pair, _ = self._issue(user)
         return pair

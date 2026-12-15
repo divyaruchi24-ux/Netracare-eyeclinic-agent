@@ -12,6 +12,7 @@ from __future__ import annotations
 import functools
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import AbstractContextManager, contextmanager
+from contextvars import ContextVar, Token
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import Enum
@@ -177,6 +178,21 @@ def tracing_enabled() -> bool:
     return _state.backend is not None
 
 
+_sampled: ContextVar[bool] = ContextVar("netracare_trace_sampled", default=True)
+
+
+def sample_request(request_id: str, rate: float) -> Token[bool]:
+    """Decide once per HTTP request whether its spans are recorded (`OPIK_SAMPLE_RATE`), from the
+    request id so a request is traced whole or not at all. Jobs and evals (no request) are
+    always traced."""
+    keep = rate >= 1.0 or (int.from_bytes(request_id.encode()[-4:], "big") % 10_000) < rate * 10_000
+    return _sampled.set(keep)
+
+
+def reset_sample(token: Token[bool]) -> None:
+    _sampled.reset(token)
+
+
 def configure_tracing(settings: Settings) -> bool:
     """Enable Opik tracing when configured. Never raises; returns whether tracing is on."""
     key = settings.opik_api_key.get_secret_value() if settings.opik_api_key else ""
@@ -296,7 +312,7 @@ def traced(
         @functools.wraps(fn)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
             backend = _state.backend
-            if backend is None:
+            if backend is None or not _sampled.get():
                 return fn(*args, **kwargs)
             try:
                 cm = backend.span(

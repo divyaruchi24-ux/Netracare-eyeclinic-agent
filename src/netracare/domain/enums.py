@@ -241,3 +241,12 @@ class LabOrderStatus(StrEnum):
     PROCESSING = "processing"
     REPORT_READY = "report_ready"
     CANCELLED = "cancelled"
+
+
+class WaitlistStatus(StrEnum):
+    """Phase 7 #5: a patient waiting for an earlier/any slot; staff offer, patient accepts."""
+
+    WAITING = "waiting"
+    OFFERED = "offered"
+    BOOKED = "booked"
+    CANCELLED = "cancelled"

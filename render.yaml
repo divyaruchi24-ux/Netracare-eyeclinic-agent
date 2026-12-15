@@ -44,6 +44,8 @@ services:
         value: "false"
       - key: OPIK_API_KEY
         sync: false
+      - key: OPIK_SAMPLE_RATE        # trace 10% of requests (free Opik: 25,000 spans)
+        value: "0.1"
       - key: CORS_ORIGINS            # e.g. ["https://netracare-ui.onrender.com"]
         sync: false
       - key: MCP_PUBLIC_URL          # e.g. https://netracare-api.onrender.com/mcp
@@ -56,6 +58,8 @@ services:
         value: embedded
       - key: RAG_WARMUP_ON_START
         value: "true"
+      - key: JOBS_INTERVAL_MIN       # reminders, overdue notices, lab sync (no free cron jobs)
+        value: "15"
       - key: RAG_VECTORS
         value: "true"
       - key: MODELS_CACHE_DIR

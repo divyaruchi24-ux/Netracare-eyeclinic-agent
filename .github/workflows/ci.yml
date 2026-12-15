@@ -42,6 +42,9 @@ jobs:
       - run: pip install --no-deps -e .
       # Checks that the pinned requirements install and run; model-backed tests run above.
       - run: pytest -m "not live and not models"
+      # Known vulnerabilities: any advisory not accepted (with a reason) in
+      # security/audit-allowlist.txt fails the build.
+      - run: python scripts/audit_deps.py
 
   postgres:
     # Phase 7: the deployment database. Migrations (incl. a model drift check), seed, the core

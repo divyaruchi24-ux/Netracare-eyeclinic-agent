@@ -20,6 +20,11 @@ class RegisterRequest(Schema):
     full_name: ShortText
     dob: date
     phone: Phone | None = None
+    # Phase 7: consent is required by the API (not only the UI checkbox): the privacy summary
+    # and the AI-assistant notice. Its version is recorded in the immutable audit log.
+    accept_privacy_notice: bool = Field(
+        description="Must be true: the patient agrees to the privacy summary and AI notice"
+    )
 
 
 class LoginRequest(Schema):

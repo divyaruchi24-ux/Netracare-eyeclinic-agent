@@ -66,3 +66,37 @@ def my_schedule(
         )
         for d in days
     ]
+
+
+class BriefOut(Schema):
+    appointment_id: str
+    start_local: str
+    appt_type: str
+    status: str
+    patient_id: str
+    patient_name: str
+    age: int
+    is_minor: bool
+    reason: str | None
+    reason_label: str
+    approval_reasons: list[str]
+    red_flags: list[dict[str, object]]
+    prior_visits: list[dict[str, object]]
+    no_show_count: int
+    lab_orders: list[dict[str, object]]
+
+
+@router.get("/doctors/me/briefs")
+def briefs(
+    user: DoctorUserDep,
+    db: DbSession,
+    clock: ClockDep,
+    settings: SettingsDep,
+    day: date | None = None,
+) -> list[BriefOut]:
+    """Pre-visit briefs for your appointments on `day` (default today): the patient-reported
+    reason, red-flag history, prior visits, lab statuses. No AI; patient text is labelled."""
+    from netracare.services.brief_service import BriefService
+
+    target = day or clinic_today(clock, settings.tz)
+    return [BriefOut(**b.__dict__) for b in BriefService(db, settings).for_day(user, target)]

@@ -112,6 +112,21 @@ ROUTES: dict[tuple[str, str], frozenset[str] | str] = {
     ("GET", "/front-desk/lab-orders"): STAFF,
     ("GET", "/doctors/me/lab-reports-ready"): frozenset({D}),
     ("GET", "/admin/skills"): ADMIN_ONLY,
+    # Phase 7: the runtime LLM kill switch + budget status
+    ("GET", "/admin/llm-switch"): ADMIN_ONLY,
+    ("POST", "/admin/llm-switch"): ADMIN_ONLY,
+    # Phase 7 #10: cost estimates are public clinic information (estimate only)
+    ("GET", "/estimate/catalog"): PUBLIC,
+    ("GET", "/estimate"): PUBLIC,
+    # Phase 7 #8: pre-visit briefs, the doctor's own appointments only
+    ("GET", "/doctors/me/briefs"): frozenset({D}),
+    # Phase 7 #5: waitlist (patients join/accept; the front desk offers)
+    ("POST", "/me/waitlist"): frozenset({P}),
+    ("GET", "/me/waitlist"): frozenset({P}),
+    ("POST", "/me/waitlist/{entry_id}/accept"): frozenset({P}),
+    ("POST", "/me/waitlist/{entry_id}/leave"): frozenset({P}),
+    ("GET", "/front-desk/waitlist"): STAFF,
+    ("POST", "/front-desk/waitlist/{entry_id}/offer"): STAFF,
 }
 
 PATH_VALUES = {
@@ -128,6 +143,7 @@ PATH_VALUES = {
     "handoff_id": "no-such-handoff",
     "chunk_id": "no-such-chunk",
     "order_id": "no-such-order",
+    "entry_id": "no-such-entry",
 }
 CALLERS = ["anonymous", P, D, F, A]
 

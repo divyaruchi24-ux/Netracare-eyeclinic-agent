@@ -20,7 +20,11 @@ with st.form("register"):
         "Date of birth", value=date(1990, 1, 1), min_value=date(1900, 1, 1), max_value=date.today()
     )
     password = st.text_input("Password (at least 10 characters)", type="password")
-    consent = st.checkbox("I agree that NetraCare may store my details to manage my appointments.")
+    consent = st.checkbox(
+        "I agree that NetraCare may store my details to manage my appointments, and I "
+        "understand that the chat assistant is an AI that cannot give medical advice "
+        '(privacy summary in Ask NetraCare: "privacy").'
+    )
     submitted = st.form_submit_button(
         "Create account", type="primary", icon=":material/person_add:"
     )
@@ -36,6 +40,7 @@ if submitted:
                 full_name=full_name,
                 dob=dob.isoformat(),
                 phone=phone or None,
+                accept_privacy_notice=True,
             )
         except ApiError as err:
             error_box(err)

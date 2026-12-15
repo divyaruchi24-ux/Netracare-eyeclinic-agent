@@ -46,6 +46,7 @@ from netracare.domain.enums import (
     Role,
     SlotStatus,
     SummaryStatus,
+    WaitlistStatus,
 )
 
 
@@ -609,3 +610,29 @@ class LabSyncState(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     last_event_id: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     synced_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+
+class WaitlistEntry(IdMixin, TimestampMixin, Base):
+    """Phase 7 #5: a patient waiting for a slot with a doctor (or any doctor of a specialty)
+    in a date range. The front desk offers a free slot (the staff approval); the patient accepts
+    with an explicit button press and the booking goes through BookingService as usual."""
+
+    __tablename__ = "waitlist_entries"
+
+    patient_id: Mapped[str] = mapped_column(ForeignKey("patients.id"), nullable=False)
+    doctor_id: Mapped[str | None] = mapped_column(ForeignKey("doctors.id"))
+    specialty_code: Mapped[str | None] = mapped_column(String(32))
+    from_date: Mapped[date] = mapped_column(Date, nullable=False)
+    to_date: Mapped[date] = mapped_column(Date, nullable=False)
+    appt_type: Mapped[AppointmentType] = mapped_column(
+        _enum(AppointmentType, "appointment_type"), nullable=False
+    )
+    status: Mapped[WaitlistStatus] = mapped_column(
+        _enum(WaitlistStatus, "waitlist_status"), default=WaitlistStatus.WAITING, nullable=False
+    )
+    offered_slot_ids: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    offered_by: Mapped[str | None] = mapped_column(String(36))
+    offer_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    appointment_id: Mapped[str | None] = mapped_column(ForeignKey("appointments.id"))
+
+    __table_args__ = (Index("ix_waitlist_status_created", "status", "created_at"),)

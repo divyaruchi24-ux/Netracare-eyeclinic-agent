@@ -1,8 +1,21 @@
 [theme]
-base = "light"
 primaryColor = "#0F6E8C"
 baseFontSize = 16
 showWidgetBorder = true
+
+# Phase 7 #1: both appearances are contrast-checked (body text well above WCAG AA 4.5:1);
+# defining both lets viewers switch in the app menu (Settings -> Theme).
+[theme.light]
+primaryColor = "#0B5A73"        # 7.7:1 on white
+textColor = "#111111"           # 18.9:1 on white
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F1F4F6"
+
+[theme.dark]
+primaryColor = "#7FD0EA"        # 10.9:1 on the dark background
+textColor = "#F5F5F5"           # 17.3:1 on the dark background
+backgroundColor = "#0E1117"
+secondaryBackgroundColor = "#1B2129"
 
 [client]
 toolbarMode = "minimal"

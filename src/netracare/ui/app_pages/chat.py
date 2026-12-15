@@ -6,6 +6,7 @@ from typing import Any
 
 import streamlit as st
 
+from netracare.ui.accessibility import read_aloud_button
 from netracare.ui.components import PREFILL_KEY, call, md_lines
 from netracare.ui.state import get_client
 
@@ -42,14 +43,16 @@ def _render_assistant(m: dict[str, Any], *, latest: bool) -> None:
     safety = m.get("safety") or {}
     level = safety.get("level")
     text = md_lines(m["text"] if "text" in m else m["reply"])
-    if level == "emergency":
-        st.error(text, icon=":material/emergency:")
-    elif level == "urgent":
-        st.warning(text, icon=":material/priority_high:")
-    elif m.get("mode") == "refused":
-        st.info(text, icon=":material/support_agent:")
-    else:
-        st.markdown(text)
+    # A keyed container per reply: the read-aloud button finds the latest one by its class.
+    with st.container(key=f"reply-{m.get('id') or 'latest'}"):
+        if level == "emergency":
+            st.error(text, icon=":material/emergency:")
+        elif level == "urgent":
+            st.warning(text, icon=":material/priority_high:")
+        elif m.get("mode") == "refused":
+            st.info(text, icon=":material/support_agent:")
+        else:
+            st.markdown(text)
     _sources(m)
     for d in m.get("disclaimers") or []:
         st.caption(d)
@@ -162,6 +165,7 @@ if last_turn and not last_turn.get("message_id"):  # e.g. the "Talk to a person"
 if data["status"] == "ended":
     st.info("This conversation has ended. Start a new one to continue.", icon=":material/info:")
 else:
+    read_aloud_button()
     prompt = st.chat_input("Type your question", max_chars=2000, key="chat_input")
     if prompt is not None:
         turn = call(client.chat_send, session_id, prompt)

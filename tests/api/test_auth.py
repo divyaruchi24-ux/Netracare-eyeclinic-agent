@@ -27,6 +27,7 @@ NEW = {
     "full_name": "Asha Verma",
     "dob": "1990-05-04",
     "phone": "+91 98765 43210",
+    "accept_privacy_notice": True,
 }
 
 
@@ -237,3 +238,19 @@ def test_example_tld_email_accepted(client: TestClient) -> None:
 def test_login_is_case_insensitive(client: TestClient, login: Callable[..., object]) -> None:
     r = client.post("/auth/login", json={"email": ADMIN.upper(), "password": PASSWORD})
     assert r.status_code == 200
+
+
+def test_registration_requires_consent_and_records_its_version(
+    client: TestClient, db: Session
+) -> None:
+    """Phase 7: the API (not only the UI checkbox) requires consent; the audit log keeps the
+    version of the notice the patient agreed to."""
+    from netracare.db.models import AuditLog
+
+    r = client.post("/auth/register", json={**NEW, "accept_privacy_notice": False})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "consent_required"
+    missing = {k: v for k, v in NEW.items() if k != "accept_privacy_notice"}
+    assert client.post("/auth/register", json=missing).status_code == 422
+    assert client.post("/auth/register", json=NEW).status_code == 201
+    row = db.scalar(select(AuditLog).where(AuditLog.action == "auth.register"))
+    assert row is not None and row.after_json["consent"]["notice_version"] == "2026-12"

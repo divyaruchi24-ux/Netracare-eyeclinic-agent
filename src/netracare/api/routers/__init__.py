@@ -13,6 +13,7 @@ from netracare.api.routers import (
     chat,
     directory,
     doctor,
+    estimate,
     eye_fact,
     front_desk,
     handoffs,
@@ -22,6 +23,7 @@ from netracare.api.routers import (
     schedule,
     triage,
     visit_summaries,
+    waitlist,
 )
 
 # `doctor` (/doctors/me/schedule) is registered before `directory` (/doctors/{doctor_id});
@@ -44,4 +46,6 @@ ALL_ROUTERS: list[APIRouter] = [
     handoffs.router,
     chat.router,
     kb.router,
+    estimate.router,
+    waitlist.router,
 ]

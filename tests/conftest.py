@@ -16,6 +16,11 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from netracare.db.session import make_engine, make_session_factory
+from netracare.security.passwords import set_work_factor
+
+# Phase 7: a cheaper scrypt cost for the hashes tests create (seeded users, registrations).
+# Production is unaffected: verification always uses the cost stored inside each hash.
+set_work_factor(2**10)
 
 ROOT = Path(__file__).resolve().parents[1]
 

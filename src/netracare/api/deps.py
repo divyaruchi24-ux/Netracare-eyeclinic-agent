@@ -75,12 +75,31 @@ def get_llm_client(request: Request) -> LLMClient:
     return llm_client_for(request.app.state)
 
 
+def llm_enabled_now(state: Any) -> bool:
+    """The runtime kill switch (cached on the app; refreshed when an admin flips it)."""
+    cached: bool | None = getattr(state, "llm_switch_enabled", None)
+    if cached is None:
+        from netracare.services.llm_switch import current
+
+        try:
+            with state.session_factory() as s:
+                cached = current(s).enabled
+        except Exception:  # e.g. before migrations: the switch defaults to on
+            cached = True
+        state.llm_switch_enabled = cached
+    return cached
+
+
 def llm_client_for(state: Any) -> LLMClient:
-    """A per-request LLM client over the app's shared provider, registry and pricing."""
+    """A per-request LLM client over the app's shared provider, registry and pricing. With the
+    kill switch off, every feature gets the disabled provider and falls back (no LLM calls)."""
+    from netracare.llm.providers import DisabledProvider
+
+    provider = state.llm_provider if llm_enabled_now(state) else DisabledProvider()
     return LLMClient(
         settings=state.settings,
         clock=state.clock,
-        provider=state.llm_provider,
+        provider=provider,
         registry=state.prompt_registry,
         pricing=state.pricing,
         session_factory=state.session_factory,

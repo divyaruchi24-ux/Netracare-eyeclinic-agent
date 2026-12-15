@@ -27,25 +27,25 @@ Paths are relative to the repo root. Verify each group with `.\scripts\dev.ps1 c
 - [x] `docs/deploy.md`: click-by-click (create account, connect repo, Blueprint, paste secrets, first deploy, reseed, smoke test).
 
 ## T4. Security review
-- [ ] `docs/security.md`: checklist (authn/z, sessions, secrets, injection, XSS in Streamlit markdown, CORS, headers, rate limits, size limits, dependencies, logging/PII, MCP rails, LLM-specific risks), each item → evidence (test / code) or fix.
-- [ ] `pip-audit` (dev dep) in CI; fix or document findings.
-- [ ] Security headers middleware (CSP for the API, `X-Content-Type-Options`, `Referrer-Policy`, HSTS in production); request body size limit.
-- [ ] Consent capture: registration checkbox + chat first-message notice; `consents` table (user, kind, version, at); audit; API + UI + tests.
-- [ ] PII spot check: a script scanning logs/ledger/traces for seeded patient names/emails/phones (expects zero).
+- [x] `docs/security.md`: checklist (authn/z, sessions, secrets, injection, XSS in Streamlit markdown, CORS, headers, rate limits, size limits, dependencies, logging/PII, MCP rails, LLM-specific risks), each item → evidence (test / code) or fix.
+- [x] `pip-audit` (dev dep) in CI; fix or document findings.
+- [x] Security headers middleware (CSP for the API, `X-Content-Type-Options`, `Referrer-Policy`, HSTS in production); request body size limit.
+- [x] Consent capture: **required by the API** at registration (`accept_privacy_notice`), the notice version + time in the immutable audit log, UI checkbox wording covers the AI notice; the chat footer already shows the AI notice on every page. (No separate `consents` table: the audit log is the record.)
+- [x] PII spot check: a script scanning logs/ledger/traces for seeded patient names/emails/phones (expects zero).
 
 ## T5. Ops hardening
-- [ ] Runtime LLM kill switch (`GET/POST /admin/llm-switch`, admin UI toggle); all features degrade as in the `chat_outage` gate.
-- [ ] Daily budget 80% alert (front-desk alert + admin banner), once per day.
-- [ ] `OPIK_SAMPLE_RATE` (default 1.0 locally, 0.1 in production) applied to production traces, never to eval runs.
-- [ ] Faster test password-hash profile (test settings only).
+- [x] Runtime LLM kill switch (`GET/POST /admin/llm-switch`, admin UI toggle); all features degrade as in the `chat_outage` gate.
+- [x] Daily budget 80% alert (front-desk alert + admin banner), once per day.
+- [x] `OPIK_SAMPLE_RATE` (default 1.0 locally, 0.1 in production) applied to production traces, never to eval runs.
+- [x] Faster test password-hash profile (test settings only).
 
 ## T6–T8. Improvements (Q2: 1, 6, 8, 5, 10)
-- [ ] **#1 Accessibility:** a theme (high contrast, large text) toggle persisted per user; ARIA/alt text where Streamlit allows; keyboard-first flows; "Read aloud" button (browser speech synthesis) on chat replies; UI tests.
-- [ ] **#6 Reminders & prep:** `jobs reminders` (24 h and 2 h before; idempotent per appointment and kind); prep texts from KB prep docs by procedure/appointment type (dilation → driver, contact-lens pause, fasting); outbox templates; tests + eval cases for the right prep per type.
-- [ ] **#8 Doctor handoff brief:** `GET /doctors/me/briefs?date=` → per appointment: reason (patient-reported, labelled), triage history (levels and dates, no free text beyond the reason), prior visits, lab statuses, approval notes; doctor UI page; no LLM; tests including cross-doctor access.
+- [x] **#1 Accessibility:** a theme (high contrast, large text) toggle persisted per user; ARIA/alt text where Streamlit allows; keyboard-first flows; "Read aloud" button (browser speech synthesis) on chat replies; UI tests.
+- [x] **#6 Reminders & prep:** `jobs reminders` (24 h and 2 h before; idempotent per appointment and kind); prep texts from KB prep docs by procedure/appointment type (dilation → driver, contact-lens pause, fasting); outbox templates; tests + eval cases for the right prep per type.
+- [x] **#8 Doctor handoff brief:** `GET /doctors/me/briefs?date=` → per appointment: reason (patient-reported, labelled), triage history (levels and dates, no free text beyond the reason), prior visits, lab statuses, approval notes; doctor UI page; no LLM; tests including cross-doctor access.
 
-- [ ] **#5 Smart waitlist:** `waitlist_entries` (patient, doctor or specialty, date range, created); on a cancellation, the next matching entry gets an offer notification and a staff approval request ("offer slot to waitlist"); an accepted offer books through `BookingService` (explicit yes in chat or the UI button); tests.
-- [ ] **#10 Cost estimator:** `GET /estimate?procedure=&insurer=` from the **current** price list + accepted-insurer list, always labelled "estimate only, final cost confirmed by the front desk"; chat pricing answers link to it; superseded prices never used (test); UI widget on Book a visit.
+- [x] **#5 Smart waitlist:** `waitlist_entries` (patient, doctor or specialty, date range, created); on a cancellation, the next matching entry gets an offer notification and a staff approval request ("offer slot to waitlist"); an accepted offer books through `BookingService` (explicit yes in chat or the UI button); tests.
+- [x] **#10 Cost estimator:** `GET /estimate?procedure=&insurer=` from the **current** price list + accepted-insurer list, always labelled "estimate only, final cost confirmed by the front desk"; chat pricing answers link to it; superseded prices never used (test); UI widget on Book a visit.
 
 ## T9. Load test
 - [ ] `tests/load/locustfile.py`: scenarios (anonymous FAQ chat, patient reads, availability, staff dashboard, MCP reads); LLM stubbed (`LLM_ENABLED=false` or the fake provider).
