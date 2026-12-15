@@ -170,3 +170,7 @@ You must create the Render account, connect the GitHub repo and paste the secret
     - read-aloud through the browser's speech synthesis, via a constant script that reads the latest reply already on the page (no untrusted text in JavaScript, per the Streamlit docs' warning).
 
     Verified in the real runtime with Streamlit's agent API: app ready, toggles applied, clean console. Preferences last for the browser session; per-user persistence is a carry-over.
+- 2026-12-15: **T9 done: load test** ([load_test.md](load_test.md)).
+  - **Deviation:** an async `httpx2` load generator (`tests/load/loadtest.py`) instead of Locust. It does the same job (weighted scenarios, a ramp, p50/p95/p99 and errors per endpoint) without adding gevent and Flask to the dependency-audit surface.
+  - **Postgres:** 10 → 25 → 50 users with **0 errors**; about 58 req/s on one laptop worker, CPU-bound (latency grows evenly once saturated). Estimate for Render free (0.1 CPU): about 5 req/s.
+  - **SQLite:** single-writer contention. Chat writes return `503 database_busy` from 10 users, and at 50 users everything queues at the 10 s busy timeout. Accepted: SQLite is for development only, and the deployment is Postgres. Listed under limitations.

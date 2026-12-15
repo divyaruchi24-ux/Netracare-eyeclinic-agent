@@ -56,7 +56,7 @@ flowchart LR
    - consent capture (registration + chat banner, stored with a timestamp).
 5. **T5, ops hardening:** a runtime LLM kill switch (admin toggle and setting), 80% daily-budget alert to staff, `OPIK_SAMPLE_RATE`, and a faster test hash profile.
 6. **T6–T8, improvements (Q2):** each with service + API + UI + tests (+ eval cases where behaviour matters).
-7. **T9, load test:** a Locust file, a local run report, and a run against the deployment if live.
+7. **T9, load test:** a load generator (httpx2, not Locust: see Decisions Log), a local run report, and a run against the deployment if live.
 8. **T10, polish:** README rewrite with diagrams and screenshots, `docs/demo_script.md`, global docs.
 9. **T11, close-out:**
    - requirements, the full check, the offline gate, a Postgres CI job;

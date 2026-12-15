@@ -48,8 +48,8 @@ Paths are relative to the repo root. Verify each group with `.\scripts\dev.ps1 c
 - [x] **#10 Cost estimator:** `GET /estimate?procedure=&insurer=` from the **current** price list + accepted-insurer list, always labelled "estimate only, final cost confirmed by the front desk"; chat pricing answers link to it; superseded prices never used (test); UI widget on Book a visit.
 
 ## T9. Load test
-- [ ] `tests/load/locustfile.py`: scenarios (anonymous FAQ chat, patient reads, availability, staff dashboard, MCP reads); LLM stubbed (`LLM_ENABLED=false` or the fake provider).
-- [ ] `docs/phase-7/load_test.md`: setup, users/ramp, p50/p95/p99 and error rate per scenario, bottlenecks found and fixes.
+- [x] `tests/load/loadtest.py` (async `httpx2` generator instead of Locust, see Decisions Log): scenarios (anonymous FAQ chat, patient reads, availability, staff dashboard, MCP reads); LLM off (`LLM_ENABLED=false`).
+- [x] `docs/phase-7/load_test.md`: setup, users/ramp, p50/p95/p99 and error rate per scenario, bottlenecks found and fixes.
 
 ## T10. Polish
 - [ ] README rewrite (diagrams, tour with screenshots, results, limitations).
